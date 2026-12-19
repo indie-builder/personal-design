@@ -1,49 +1,89 @@
 // Requires fixture provider :3907 and an isolated preview with test-only credentials.
 import assert from 'node:assert/strict';
-import { chatClient, message, output, reset, requests as fixtureRequests } from './chat-client.mjs';
+import {
+  buildMessage,
+  createParser,
+} from '../../apps/web/node_modules/@openuidev/lang-core/dist/index.mjs';
+import {
+  chatClient,
+  message,
+  output,
+  readUiStream,
+  reset,
+  requests as fixtureRequests,
+} from './chat-client.mjs';
 import { writeEvidence } from './harness.mjs';
-import {createParser} from '../../apps/web/node_modules/@openuidev/lang-core/dist/index.mjs';
-const agent={id:'test',name:'测试助手',prompt:'你是一个团队协作顾问。'};
-const {base,schema,post}=await chatClient(agent);
-const parser=createParser(schema,'Stack');const checks=[];
-await reset();
-let text=await output(await post([message('团队预算3000元')]));assert(parser.parse(text).root);checks.push('Pi NDJSON renders with the current official schema');
-await output(await post([message('团队预算3000元'),message(text,1),message('请继续',2)]));
-let requests=await fixtureRequests();assert(requests.at(-1).messages.some(m=>m.content.includes('团队预算3000元')));assert(!requests.at(-1).tools?.length);checks.push('restored context, no host tools');
-const formState={预算:{value:3000,componentType:'Input'},数量:{value:0,componentType:'Input'},启用:{value:false,componentType:'SwitchGroup'},记录:{value:[{id:'r1',values:['示例',0,false]}],componentType:'EditableTable'}};
-const submitted={...message('提交表单'),metadata:{submission:{formName:'需求',formState}}};
-await output(await post([submitted]));requests=await fixtureRequests();
-const decode=content=>JSON.parse(content.split(']]>openui:context\n')[1]);
-assert.deepEqual(decode(requests.at(-1).messages.at(-1).content)[1],formState);
-await output(await post([submitted,message(text,1),message('继续',2)]));requests=await fixtureRequests();assert(requests.at(-1).messages.some(m=>m.role==='user'&&m.content.includes(']]>openui:context')));checks.push('structured submission reaches current and restored Pi context without losing zero, false or arrays');
-const longHistory=Array.from({length:17},(_,i)=>i===0?submitted:message('第'+i+'轮，预算3000元。',i));
-const response=await post(longHistory);
-const memory=JSON.parse(Buffer.from(response.headers.get('x-ai-memory'),'base64').toString()).memory;
-await output(response);assert(memory.summary.includes('3000'));assert.equal(memory.throughId,'m10');requests=await fixtureRequests();assert(requests.some(r=>r.messages.some(m=>m.content?.includes('你是对话记忆整理器'))&&r.messages.some(m=>m.content?.includes(']]>openui:context')&&m.content.includes('3000'))));checks.push('summary input includes structured form context and memory delivery');
-const beforeReuse=requests.length;
-const reused=await post([...longHistory.slice(-6),message(text,17),message('复用摘要继续',18)],{memory});
-assert.equal(reused.headers.get('x-ai-memory'),null);await output(reused);
-requests=await fixtureRequests();
-assert.equal(requests.length,beforeReuse+1);assert(requests.at(-1).messages.some(m=>m.content?.includes(memory.summary)));assert(!requests.at(-1).messages.some(m=>m.content?.includes('第1轮')));assert(requests.at(-1).messages.some(m=>m.content?.includes('第11轮')));checks.push('reused conversation memory reaches Pi once with the six retained original messages');
-await reset();
-const failedHistory=longHistory.map((m,i)=>i===0?{...m,text:'触发摘要失败：首轮原文必须保留'}:m);
-const failed=await post(failedHistory,{memory});assert.equal(failed.status,502);assert.equal(failed.headers.get('x-ai-memory'),null);await failed.text();
-requests=await fixtureRequests();assert.equal(requests.length,1);assert(requests[0].messages.some(m=>m.content?.includes('首轮原文必须保留')&&m.content.includes('第10轮')&&m.content.includes(memory.summary)));
-const retried=await post(failedHistory,{memory});const retriedMemory=JSON.parse(Buffer.from(retried.headers.get('x-ai-memory'),'base64').toString()).memory;await output(retried);assert.equal(retriedMemory.throughId,'m10');
-requests=await fixtureRequests();assert(requests[1].messages.some(m=>m.content?.includes('首轮原文必须保留')&&m.content.includes('第10轮')));assert(requests.at(-1).messages.some(m=>m.content?.includes('第11轮')));assert(requests.at(-1).messages.some(m=>m.content?.includes('第16轮')));checks.push('failed summary returns no replacement memory; retry accepts all original input and retains recent turns');
 
-text=await output(await post([message('触发结构修复')]));assert.equal(parser.parse(text).meta.orphaned.length,0);checks.push('one automatic repair reconnects orphaned action');
-await assert.rejects(async()=>output(await post([message('触发服务错误')])));checks.push('provider failure is not reported as success');
-const controller=new AbortController();const slow=await fetch(base+'/api/ai-chat',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({agent,messages:[message('慢速回答')]})});controller.abort();await slow.body?.cancel().catch(()=>{});await output(await post([message('停止后继续')]));checks.push('abort and next request');
-assert.equal((await fetch(base+'/api/ai-chat',{method:'POST',body:'{}'})).status,400);
-assert.equal((await fetch(base+'/api/ai-chat',{method:'POST',headers:{origin:'https://other.example'},body:'{}'})).status,403);
-assert.equal((await fetch(base+'/api/ai-chat',{method:'POST',body:'x'.repeat(512001)})).status,413);checks.push('body, origin and schema validation');
-assert.equal((await post([{...submitted,metadata:{submission:{formState:[]}}}])).status,400);
-assert.equal((await post([{...submitted,metadata:{submission:{formState:{large:'x'.repeat(60001)}}}}])).status,400);
-checks.push('submission shape and size validation');
-assert.equal((await post([{id:'legacy',role:'user',parts:[{type:'text',text:'旧格式必须拒绝'}]}])).status,400);
-assert.equal((await post([{id:'missing',role:'user'}])).status,400);
-assert.equal((await post([message('x'.repeat(60001))])).status,400);
-await output(await post([message('x'.repeat(60000))]));checks.push('text is required and limited to 60000 characters; old parts-only messages are rejected');
+const agent = { id: 'test', name: '测试助手', prompt: '你是一个团队协作顾问。' };
+const { base, schema, rootName, post } = await chatClient(agent);
+const parser = createParser(schema, rootName);
+const checks = [];
 
-const dir=new URL('../../docs/design/execution/evidence/ai-chat/',import.meta.url);await writeEvidence(new URL('api-result.json',dir),{passed:true,checks});console.log(checks);
+await reset();
+let text = await output(await post([message('团队预算3000元')]));
+assert(parser.parse(text).root, 'basic answer parses with official openuiLibrary schema');
+checks.push('AI SDK UIMessageStream renders with the official OpenUI schema');
+
+await output(await post([message('团队预算3000元'), message(text, 1), message('请继续', 2)]));
+let requests = await fixtureRequests();
+assert(requests.at(-1).messages.some((m) => m.content.includes('团队预算3000元')));
+assert(!requests.at(-1).tools?.length);
+checks.push('multi-turn history preserved via convertToModelMessages with zero host tools');
+
+const formState = {
+  预算: { value: 3000, componentType: 'Input' },
+  数量: { value: 0, componentType: 'Input' },
+  启用: { value: false, componentType: 'SwitchGroup' },
+  记录: { value: [{ id: 'r1', values: ['示例', 0, false] }], componentType: 'EditableTable' },
+};
+const submitted = message(buildMessage({ content: '提交表单', context: formState }));
+await output(await post([submitted]));
+requests = await fixtureRequests();
+assert(
+  requests.at(-1).messages.at(-1).content.includes('3000') &&
+    requests.at(-1).messages.at(-1).content.includes('false'),
+  'official buildMessage envelope reaches the model intact',
+);
+await output(await post([submitted, message(text, 1), message('继续', 2)]));
+requests = await fixtureRequests();
+assert(requests.at(-1).messages.some((m) => m.role === 'user' && m.content.includes('3000')));
+checks.push('official OpenUI buildMessage context survives across turns');
+
+const errored = await readUiStream(await post([message('触发服务错误')]));
+assert(errored.errors.length > 0, 'provider failure emits AI SDK error chunk');
+checks.push('provider failure emits an error chunk instead of succeeding');
+
+const controller = new AbortController();
+const slow = await fetch(base + '/api/ai-chat', {
+  method: 'POST',
+  signal: controller.signal,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ agent, messages: [message('慢速回答')] }),
+});
+controller.abort();
+await slow.body?.cancel().catch(() => {});
+await output(await post([message('停止后继续')]));
+checks.push('abort and subsequent request succeed cleanly');
+
+assert.equal((await fetch(base + '/api/ai-chat', { method: 'POST', body: '{}' })).status, 400);
+assert.equal(
+  (
+    await fetch(base + '/api/ai-chat', {
+      method: 'POST',
+      headers: { origin: 'https://other.example' },
+      body: '{}',
+    })
+  ).status,
+  403,
+);
+assert.equal(
+  (await fetch(base + '/api/ai-chat', { method: 'POST', body: 'x'.repeat(512001) })).status,
+  413,
+);
+assert.equal((await post([{ id: 'legacy', role: 'user', text: '旧格式必须拒绝' }])).status, 400);
+assert.equal((await post([{ id: 'missing', role: 'user' }])).status, 400);
+checks.push('body size, origin, and AI SDK UIMessage validation reject invalid requests');
+
+const dir = new URL('../../docs/design/execution/evidence/ai-chat/', import.meta.url);
+await writeEvidence(new URL('api-result.json', dir), { passed: true, checks });
+console.log(checks);

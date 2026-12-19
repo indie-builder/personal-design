@@ -1,14 +1,16 @@
-// Test-only OpenAI-compatible provider for the current Pi + official OpenUI protocol.
+// Test-only OpenAI-compatible provider for Vercel AI SDK v7 + official OpenUI.
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+
 const requests = [];
-let summaryFailed = false;
-const summary = '用户的团队预算为3000元，需要移动端协作与客户只读查看。';
 const basic =
   'root = Stack([card]);\ncard = Card([CardHeader("需求确认"), TextContent("团队预算为3000元，建议先试用团队版。")]);';
 const themeChart =
   basic.replace('Stack([card])', 'Stack([card, chart])') +
   '\nchart = BarChart(["基线", "试用"], [Series("完成任务", [30, 45])], "grouped");';
+const analyticsAnswer =
+  'root = Stack([card]);\ncard = Card([CardHeader("在职员工总数"), TextContent("全公司在职 528 人（截至快照日，在职口径）。")]);';
+
 export async function aiChatProvider(req, res) {
   if (req.url === '/requests') {
     res.setHeader('Content-Type', 'application/json');
@@ -17,7 +19,6 @@ export async function aiChatProvider(req, res) {
   }
   if (req.url === '/reset') {
     requests.length = 0;
-    summaryFailed = false;
     res.end('ok');
     return;
   }
@@ -47,36 +48,20 @@ export async function aiChatProvider(req, res) {
       : m.content,
   }));
   requests.push(data);
-  const last = data.messages.at(-1).content;
+  const last = String(data.messages.at(-1)?.content ?? '');
   if (last.includes('触发服务错误')) {
     res.writeHead(429, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: { message: 'Test rate limit' } }));
     return;
   }
-  const summarizing = data.messages.some((m) => m.content?.includes('你是对话记忆整理器'));
-  if (summarizing && last.includes('触发摘要失败') && !summaryFailed) {
-    summaryFailed = true;
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: { message: 'Test summary failure' } }));
-    return;
-  }
-  // 智能问数：每轮工具前都输出文本；步骤状态验收跨三轮，最终正文才能进入响应。
+  const hasTools = Array.isArray(data.tools) && data.tools.length > 0;
   const isAnalytics = data.messages.some(
     (m) => m.role === 'system' && m.content?.includes('星辰科技'),
   );
   const hasToolResult = data.messages.some((m) => m.role === 'tool');
-  const analyticsAnswer =
-    'root = Stack([card]);\ncard = Card([CardHeader("在职员工总数"), TextContent("全公司在职 528 人（截至快照日，在职口径）。")]);';
-  const repairToolsCase =
-    isAnalytics &&
-    data.messages.some((m) => m.role === 'user' && m.content?.includes('修复工具验收'));
-  const repairing = data.messages.some(
-    (m) => m.role === 'user' && m.content?.includes('修正刚才的界面结构'),
-  );
   const progressCase =
     isAnalytics &&
-    (data.messages.some((m) => m.role === 'user' && m.content?.includes('步骤状态验收')) ||
-      (repairToolsCase && repairing));
+    data.messages.some((m) => m.role === 'user' && m.content?.includes('步骤状态验收'));
   const called = data.messages
     .filter((m) => m.role === 'assistant')
     .flatMap((m) => m.tool_calls ?? [])
@@ -88,7 +73,7 @@ export async function aiChatProvider(req, res) {
       : progressCase && !called.includes('query_cube')
         ? 'query_cube'
         : null;
-  if (isAnalytics && nextTool) {
+  if (isAnalytics && hasTools && nextTool) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
     const chunk = (delta, finish_reason = null) =>
       res.write(
@@ -120,18 +105,10 @@ export async function aiChatProvider(req, res) {
   }
   const output =
     hasToolResult && isAnalytics
-      ? repairToolsCase && !repairing
-        ? 'root = Stack([card]);'
-        : analyticsAnswer
-      : summarizing
-        ? summary
-        : last.includes('修正刚才的界面结构')
-          ? 'root = Stack([card, next]);'
-          : last.includes('触发结构修复')
-            ? basic + '\nnext = Button("继续", Action([@ToAssistant("继续方案")]));'
-            : last.includes('主题图表验收')
-              ? themeChart
-              : basic;
+      ? analyticsAnswer
+      : last.includes('主题图表验收')
+        ? themeChart
+        : basic;
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
   const emit = (delta, finish_reason = null) =>
     res.write(
@@ -154,6 +131,7 @@ export async function aiChatProvider(req, res) {
   );
   res.on('close', () => clearInterval(timer));
 }
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   createServer(aiChatProvider).listen(3907, '127.0.0.1', () =>
     console.log('Test provider: http://127.0.0.1:3907'),

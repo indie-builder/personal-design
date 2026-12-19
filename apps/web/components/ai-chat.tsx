@@ -4,9 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Check, ChevronDown, Menu, Plus, X } from 'lucide-react';
 import {
   avatarUrl,
+  conversationTitle,
   defaultAgent,
   type Agent,
-  type ChatTranscript,
+  type ChatMessage,
   type Conversation,
 } from '@personal-design/ai-chat';
 import {
@@ -273,18 +274,16 @@ export function AiChat() {
   }
 
   const updateTranscript = useCallback(
-    (id: string, transcript: ChatTranscript) => {
-      if (!transcript.messages.length) return;
+    (id: string, messages: ChatMessage[]) => {
+      if (!messages.length) return;
       setSaved((current) => {
         const existing = current.conversations.find((conversation) => conversation.id === id);
         const source = existing ?? (active?.id === id ? active : null);
         if (!source) return current;
         const updated = {
           ...source,
-          title:
-            transcript.messages.find((message) => message.role === 'user')?.text.slice(0, 48) ||
-            '新对话',
-          ...transcript,
+          title: conversationTitle(messages),
+          messages,
         };
         return {
           ...current,

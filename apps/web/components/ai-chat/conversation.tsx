@@ -1,25 +1,84 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ArrowDown, ArrowUp, Check, Copy, RotateCcw, Square } from 'lucide-react';
-import type {
-  Agent,
-  ChatMessage,
-  ChatTranscript,
-  Conversation,
-  FormSubmission,
-} from '@personal-design/ai-chat';
+import {
+  ChatProvider,
+  fetchLLM,
+  useThread,
+  useToolActivities,
+  vercelAIAdapter,
+  vercelAIMessageFormat,
+  type AssistantMessage,
+  type Message,
+} from '@openuidev/react-headless';
+import { Renderer, buildMessage } from '@openuidev/react-lang';
+import { GenUIUserMessage, ThemeProvider, ToolCallEntry, openuiLibrary } from '@openuidev/react-ui';
 import {
   analyticsAgent,
   analyticsExamples,
   defaultAgent,
+  messageSchema,
   uiExamples,
+  type Agent,
+  type ChatMessage,
+  type Conversation,
 } from '@personal-design/ai-chat';
-import { ThemeProvider } from '@openuidev/react-ui';
-import { answerLightTheme, answerDarkTheme } from '@/lib/ai-chat-ui-theme';
-import { usePiChat } from '@/lib/use-pi-chat';
 import { Button } from '../button';
-import { SubmittedForm } from '../ai-chat-submission';
-import { GeneratedAnswer } from '../ai-chat-ui';
 import styles from '../ai-chat.module.css';
+
+class RenderBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p role="status">这条回答未能显示，请重新生成。</p>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+function toSavedMessages(messages: readonly Message[]): ChatMessage[] {
+  const result: ChatMessage[] = [];
+  for (const message of messages) {
+    const parsed = messageSchema.safeParse(message);
+    if (parsed.success) result.push(parsed.data);
+  }
+  return result;
+}
+
+function AssistantToolProgress({
+  message,
+  allMessages,
+}: {
+  message: AssistantMessage;
+  allMessages: Message[];
+}) {
+  const activities = useToolActivities(message, allMessages);
+  if (!activities.length) return null;
+  return (
+    <>
+      {activities.map((activity, index) => (
+        <div
+          key={activity.id}
+          data-tool-name={activity.toolName}
+          data-tool-status={activity.status}
+        >
+          <ToolCallEntry activity={activity} isLast={index === activities.length - 1} />
+        </div>
+      ))}
+    </>
+  );
+}
 
 export function ConversationView({
   conversation,
@@ -30,13 +89,62 @@ export function ConversationView({
 }: {
   conversation: Conversation;
   agent: Agent;
-  onTranscript: (id: string, transcript: ChatTranscript) => void;
+  onTranscript: (id: string, messages: ChatMessage[]) => void;
   onBusy: (busy: boolean) => void;
   onHeaderHiddenChange: (hidden: boolean) => void;
 }) {
-  const { transcript, sendMessage, status, error, stop, regenerate, updateUiState, toolSteps } =
-    usePiChat(conversation, agent);
-  const { messages } = transcript;
+  const llm = useMemo(
+    () =>
+      fetchLLM({
+        url: '/api/ai-chat',
+        streamAdapter: vercelAIAdapter(),
+        messageFormat: vercelAIMessageFormat,
+        body: { agent },
+      }),
+    [agent],
+  );
+  return (
+    <ChatProvider llm={llm}>
+      <ConversationThread
+        conversation={conversation}
+        agent={agent}
+        onTranscript={onTranscript}
+        onBusy={onBusy}
+        onHeaderHiddenChange={onHeaderHiddenChange}
+      />
+    </ChatProvider>
+  );
+}
+
+function ConversationThread({
+  conversation,
+  agent,
+  onTranscript,
+  onBusy,
+  onHeaderHiddenChange,
+}: {
+  conversation: Conversation;
+  agent: Agent;
+  onTranscript: (id: string, messages: ChatMessage[]) => void;
+  onBusy: (busy: boolean) => void;
+  onHeaderHiddenChange: (hidden: boolean) => void;
+}) {
+  const { messages, isRunning, threadError, processMessage, setMessages, cancelMessage } =
+    useThread();
+  const hydrated = useRef(false);
+  useEffect(() => {
+    if (hydrated.current) return;
+    hydrated.current = true;
+    if (conversation.messages.length > 0) {
+      setMessages(conversation.messages as Message[]);
+    }
+  }, [conversation.messages, setMessages]);
+
+  useEffect(() => {
+    if (!hydrated.current || !messages.length) return;
+    onTranscript(conversation.id, toSavedMessages(messages));
+  }, [conversation.id, messages, onTranscript]);
+
   // 内置智能体各有专属欢迎示例；自建智能体不套用通用示例。
   const examples =
     agent.id === analyticsAgent.id
@@ -71,24 +179,21 @@ export function ConversationView({
   const scroll = useRef<HTMLDivElement>(null);
   const composerArea = useRef<HTMLDivElement>(null);
   const scrollGesture = useRef({ top: 0, travel: 0, userUntil: 0 });
-  useEffect(() => onHeaderHiddenChange(false), [onHeaderHiddenChange]);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const busy = status === 'submitted' || status === 'streaming';
+
+  useEffect(() => onHeaderHiddenChange(false), [onHeaderHiddenChange]);
   useEffect(() => {
-    onBusy(busy);
-    if (busy) onHeaderHiddenChange(false);
+    onBusy(isRunning);
+    if (isRunning) onHeaderHiddenChange(false);
     return () => onBusy(false);
-  }, [busy, onBusy, onHeaderHiddenChange]);
-  useEffect(() => {
-    onTranscript(conversation.id, transcript);
-  }, [conversation.id, transcript, onTranscript]);
+  }, [isRunning, onBusy, onHeaderHiddenChange]);
   useEffect(() => {
     if (atBottom && scroll.current) {
       scroll.current.scrollTop = scroll.current.scrollHeight;
       scrollGesture.current.top = scroll.current.scrollTop;
       scrollGesture.current.travel = 0;
     }
-  }, [messages, status, atBottom]);
+  }, [messages, isRunning, atBottom]);
 
   useEffect(() => {
     const area = composerArea.current;
@@ -121,23 +226,73 @@ export function ConversationView({
   }, [atBottom]);
 
   const send = useCallback(
-    (text: string, submission?: FormSubmission) => {
-      const value = text.trim();
-      if (!value || busy || value.length > 4000) return;
+    (content: string) => {
+      const value = content.trim();
+      if (!value || isRunning || value.length > 4000) return;
       setInput('');
       setAtBottom(true);
-      void sendMessage(value, submission);
+      void processMessage({ role: 'user', content: value });
     },
-    [busy, sendMessage, setInput, setAtBottom],
+    [isRunning, processMessage, setInput, setAtBottom],
   );
 
-  // 抬手方向决定页头隐藏；输入聚焦或到顶强制显示
+  const regenerate = useCallback(() => {
+    if (isRunning) return;
+    let lastUserIndex = -1;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i]?.role === 'user') {
+        lastUserIndex = i;
+        break;
+      }
+    }
+    if (lastUserIndex < 0) return;
+    const lastUser = messages[lastUserIndex];
+    if (!lastUser || lastUser.role !== 'user') return;
+    setCopyStatus(null);
+    setAtBottom(true);
+    setMessages(messages.slice(0, lastUserIndex));
+    void processMessage({ role: 'user', content: lastUser.content });
+  }, [isRunning, messages, setMessages, processMessage, setCopyStatus, setAtBottom]);
+
   const markUserScroll = () => {
     scrollGesture.current.userUntil = performance.now() + 1200;
   };
-  // 查询步骤条在回答文本尚未开始时显示；工具执行期间最后一条消息还是用户问题。
+
   const lastMessage = messages.at(-1);
-  const answerStarted = lastMessage?.role === 'assistant' && !!lastMessage.text;
+  const answerStarted =
+    lastMessage?.role === 'assistant' &&
+    !lastMessage.toolCalls?.length &&
+    typeof lastMessage.content === 'string' &&
+    lastMessage.content.trim().length > 0;
+  let latestUserIndex = -1;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === 'user') {
+      latestUserIndex = i;
+      break;
+    }
+  }
+  const activeToolMessages =
+    isRunning && !answerStarted
+      ? messages
+          .slice(latestUserIndex + 1)
+          .filter(
+            (message): message is AssistantMessage =>
+              message.role === 'assistant' && Boolean(message.toolCalls?.length),
+          )
+      : [];
+  let latestAnswerId: string | undefined;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const candidate = messages[i];
+    if (
+      candidate?.role === 'assistant' &&
+      !candidate.toolCalls?.length &&
+      typeof candidate.content === 'string' &&
+      candidate.content.trim().length > 0
+    ) {
+      latestAnswerId = candidate.id;
+      break;
+    }
+  }
 
   return (
     <section className={styles.thread} aria-label="对话">
@@ -168,13 +323,8 @@ export function ConversationView({
           }
         }}
       >
-        <ThemeProvider
-          mode={mode}
-          lightTheme={answerLightTheme}
-          darkTheme={answerDarkTheme}
-          cssSelector=".ai-openui"
-        >
-          <div className={styles.messageInner}>
+        <ThemeProvider mode={mode} cssSelector=".ai-openui">
+          <div className={`${styles.messageInner} ai-openui`}>
             {!messages.length && (
               <div className={styles.welcome}>
                 <h2>
@@ -196,7 +346,7 @@ export function ConversationView({
                     <Button
                       key={example.id}
                       variant="default"
-                      disabled={busy}
+                      disabled={isRunning}
                       aria-label={example.question}
                       onClick={() => send(example.prompt)}
                     >
@@ -207,79 +357,100 @@ export function ConversationView({
                 </div>
               </div>
             )}
-            {messages.map((message, index) => {
-              const { text } = message;
-              const streaming = busy && index === messages.length - 1;
-              if (message.role === 'assistant' && !text) return null;
+            {messages.map((message) => {
+              if (message.role === 'tool') return null;
+              if (message.role === 'user') {
+                return (
+                  <article
+                    key={message.id}
+                    data-arriving={!restoredMessages.has(message.id) || undefined}
+                    className={styles.userMessage}
+                    aria-label="你的问题"
+                  >
+                    <GenUIUserMessage message={message} />
+                  </article>
+                );
+              }
+              if (
+                message.role !== 'assistant' ||
+                message.toolCalls?.length ||
+                typeof message.content !== 'string' ||
+                !message.content.trim()
+              ) {
+                return null;
+              }
+              const isLatestAnswer = message.id === latestAnswerId;
+              const streaming = isRunning && isLatestAnswer;
               return (
                 <article
                   key={message.id}
                   data-arriving={!restoredMessages.has(message.id) || undefined}
-                  className={message.role === 'user' ? styles.userMessage : styles.assistantMessage}
-                  aria-label={message.role === 'user' ? '你的问题' : `${agent.name}的回答`}
+                  className={styles.assistantMessage}
+                  aria-label={`${agent.name}的回答`}
                 >
-                  {message.role === 'user' ? (
-                    <>
-                      <p>{text}</p>
-                      {message.metadata?.submission && (
-                        <SubmittedForm submission={message.metadata.submission} />
-                      )}
-                    </>
-                  ) : (
-                    <div className={styles.answerContent}>
-                      <div data-answer-body>
-                        <GeneratedAnswer
-                          text={text}
-                          streaming={streaming}
-                          readOnly={busy || index !== messages.length - 1}
-                          onReply={send}
-                          initialState={message.metadata?.uiState}
-                          onStateUpdate={(state) => updateUiState(message.id, state)}
-                        />
-                      </div>
-                      {!streaming && (
-                        <MessageActions
-                          message={message}
-                          isLatest={index === messages.length - 1}
-                          busy={busy}
-                          copyStatus={copyStatus}
-                          setCopyStatus={setCopyStatus}
-                          onRegenerate={() => {
-                            setCopyStatus(null);
+                  <div className={styles.answerContent}>
+                    <div data-answer-body="">
+                      <RenderBoundary>
+                        <Renderer
+                          publishObservability={false}
+                          response={message.content}
+                          library={openuiLibrary}
+                          isStreaming={streaming}
+                          onAction={(event) => {
+                            if (isRunning || event.type !== 'continue_conversation') return;
+                            const label =
+                              event.humanFriendlyMessage === 'Save Changes'
+                                ? '请根据我更新的内容继续'
+                                : event.humanFriendlyMessage;
+                            const content =
+                              event.formState && Object.keys(event.formState).length > 0
+                                ? buildMessage({ content: label, context: event.formState })
+                                : label;
                             setAtBottom(true);
-                            void regenerate();
+                            void processMessage({ role: 'user', content });
                           }}
                         />
-                      )}
+                      </RenderBoundary>
                     </div>
-                  )}
+                    {!streaming && (
+                      <MessageActions
+                        messageId={message.id}
+                        isLatest={isLatestAnswer}
+                        busy={isRunning}
+                        copyStatus={copyStatus}
+                        setCopyStatus={setCopyStatus}
+                        onRegenerate={regenerate}
+                      />
+                    )}
+                  </div>
                 </article>
               );
             })}
-            {busy && toolSteps.length > 0 && !answerStarted && (
+            {activeToolMessages.length > 0 && (
               <div className={styles.toolSteps} role="status" aria-label="查询进度">
-                {toolSteps.map((step) => (
-                  <p key={step.key} className={styles.toolStep} data-state={step.state}>
-                    <span className={styles.toolStepMark} aria-hidden="true" />
-                    {step.label}
-                  </p>
+                {activeToolMessages.map((toolMessage) => (
+                  <AssistantToolProgress
+                    key={toolMessage.id}
+                    message={toolMessage}
+                    allMessages={messages}
+                  />
                 ))}
               </div>
             )}
-            {busy && (
-              <p className={styles.progress} role="status" data-generation-status>
+            {isRunning && (
+              <p className={styles.progress} role="status" data-generation-status="">
                 <span className={styles.waitDots} aria-hidden="true">
                   <i />
                   <i />
                   <i />
                 </span>
-                {status === 'submitted' ? '正在思考…' : '正在生成回答…'}
+                {answerStarted ? '正在生成回答…' : '正在思考…'}
               </p>
             )}
-            {error && (
+            {threadError && (
               <div className={styles.error} role="alert">
-                <p>{error.message}</p>
-                <Button onClick={() => void regenerate()}>重试</Button>
+                <p>{threadError.message}</p>
+                <Button onClick={regenerate}>重试</Button>
               </div>
             )}
           </div>
@@ -338,8 +509,8 @@ export function ConversationView({
                 }
               }}
             />
-            {busy ? (
-              <Button icon variant="primary" aria-label="停止生成" onClick={() => void stop()}>
+            {isRunning ? (
+              <Button icon variant="primary" aria-label="停止生成" onClick={cancelMessage}>
                 <Square size={16} fill="currentColor" />
               </Button>
             ) : (
@@ -362,21 +533,21 @@ export function ConversationView({
 
 /** 复制渲染后的正文；最新回答额外提供重新生成。 */
 function MessageActions({
-  message,
+  messageId,
   isLatest,
   busy,
   copyStatus,
   setCopyStatus,
   onRegenerate,
 }: {
-  message: ChatMessage;
+  messageId: string;
   isLatest: boolean;
   busy: boolean;
   copyStatus: { id: string; ok: boolean } | null;
   setCopyStatus: (status: { id: string; ok: boolean } | null) => void;
   onRegenerate: () => void;
 }) {
-  const copied = copyStatus?.id === message.id ? copyStatus : null;
+  const copied = copyStatus?.id === messageId ? copyStatus : null;
   return (
     <div className={styles.messageActions} role="group" aria-label="回答操作">
       <Button
@@ -391,9 +562,9 @@ function MessageActions({
           if (!content) return;
           try {
             await navigator.clipboard.writeText(content);
-            setCopyStatus({ id: message.id, ok: true });
+            setCopyStatus({ id: messageId, ok: true });
           } catch {
-            setCopyStatus({ id: message.id, ok: false });
+            setCopyStatus({ id: messageId, ok: false });
           }
         }}
       >

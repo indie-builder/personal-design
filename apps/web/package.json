@@ -7,20 +7,19 @@
     "bun": ">=1.4.0"
   },
   "scripts": {
-    "dev": "bun scripts/generate-openui-prompt.mjs && bun --bun vite dev",
-    "build": "bun -e \"const fs=require('node:fs');fs.accessSync('public/ai-coding-atlas/index.html');fs.accessSync('public/builder-passport/index.html')\" && bun scripts/generate-openui-prompt.mjs && bun --bun vite build",
+    "dev": "bun --bun vite dev",
+    "build": "bun -e \"const fs=require('node:fs');fs.accessSync('public/ai-coding-atlas/index.html');fs.accessSync('public/builder-passport/index.html')\" && bun --bun vite build",
     "start": "bun .output/server/index.mjs",
     "lint": "bun lint --no-script --max-warnings=0 .",
     "typecheck": "bun check"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "1.4.0",
-    "@earendil-works/pi-coding-agent": "1.4.0",
-    "@earendil-works/pi-mcp": "1.4.0",
-    "@openuidev/lang-core": "1.0.1",
-    "@openuidev/react-headless": "0.18.1",
-    "@openuidev/react-lang": "^1.0.1",
-    "@openuidev/react-ui": "0.18.1",
+    "@ai-sdk/mcp": "2.0.119",
+    "@ai-sdk/openai-compatible": "3.0.109",
+    "@openuidev/lang-core": "1.3.1",
+    "@openuidev/react-headless": "0.20.7",
+    "@openuidev/react-lang": "1.3.1",
+    "@openuidev/react-ui": "0.20.7",
     "@personal-design/ai-chat": "workspace:*",
     "@personal-design/builder-passport": "workspace:*",
     "@personal-design/design-engineer-tools": "workspace:*",
@@ -30,15 +29,14 @@
     "@personal-design/word-arcade": "workspace:*",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.169.4",
+    "ai": "7.1.15",
     "clsx": "2.1.1",
-    "effect": "4.2.1",
     "lucide-react": "1.61.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-syntax-highlighter": "16.1.2",
     "sharp": "^0.35.5",
-    "typebox": "1.4.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zustand": "^4.5.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",

@@ -76,37 +76,7 @@ export const analyticsAgent: Agent = {
 【边界】
 你只叫「智能问数」，数据只称「星辰科技（虚构演示数据）」。不要提及任何内部技术、数据来源或工具实现；只执行只读查询，不承诺修改数据或访问范围之外的能力。`,
 };
-/** 与提示词同处声明的末位强化提醒:行为规范仍以系统提示词为准,此常量由服务端在组装请求时追加到问题尾部,抑制长对话中模型凭历史作答。 */
-export const analyticsQueryReminder =
-  '[系统提醒] 本轮回答涉及任何具体数字前，必须先调用数据工具查询核实，禁止凭对话历史或印象作答。';
-export const analyticsExamples = [
-  {
-    id: 'headcount',
-    label: '在职人数',
-    question: '公司现在有多少在职员工?',
-    description: '按口径查询当前在职总人数',
-    prompt: '现在公司一共有多少在职员工？请说明口径和快照日期。',
-  },
-  {
-    id: 'distribution',
-    label: '部门分布',
-    question: '各部门在职人数是怎么分布的?',
-    description: '查看人员构成，定位人数最多的部门',
-    prompt: '请统计各部门的在职员工人数分布，并说明哪个部门人数最多。',
-  },
-  {
-    id: 'cost',
-    label: '人力成本',
-    question: '最近的人力成本趋势如何?',
-    description: '按月查看人力成本走势与构成',
-    prompt: '请帮我分析最近几个月的人力成本趋势，用图表展示并说明口径。',
-  },
-] as const;
-
 export const builtinAgents: readonly Agent[] = [defaultAgent, analyticsAgent];
-
-/** 工具调用进度步骤；工具开始时重置回答文本，完成后随回答出现自然收起。 */
-export type ChatToolStep = { key: string; label: string; state: 'running' | 'done' | 'error' };
 
 export const uiExamples = [
   {
@@ -133,47 +103,72 @@ export const uiExamples = [
   },
 ] as const;
 
-export const memorySchema = z.object({
-  summary: z.string().min(1).max(12000),
-  throughId: z.string().min(1).max(100),
+export const analyticsExamples = [
+  {
+    id: 'headcount',
+    label: '在职人数',
+    question: '公司现在有多少在职员工?',
+    description: '按口径查询当前在职总人数',
+    prompt: '现在公司一共有多少在职员工？请说明口径和快照日期。',
+  },
+  {
+    id: 'distribution',
+    label: '部门分布',
+    question: '各部门在职人数是怎么分布的?',
+    description: '查看人员构成，定位人数最多的部门',
+    prompt: '请统计各部门的在职员工人数分布，并说明哪个部门人数最多。',
+  },
+  {
+    id: 'cost',
+    label: '人力成本',
+    question: '最近的人力成本趋势如何?',
+    description: '按月查看人力成本走势与构成',
+    prompt: '请帮我分析最近几个月的人力成本趋势，用图表展示并说明口径。',
+  },
+] as const;
+
+const toolCallSchema = z.object({
+  id: z.string(),
+  type: z.literal('function'),
+  function: z.object({
+    name: z.string(),
+    arguments: z.string(),
+  }),
 });
-const submissionSchema = z.object({
-  formName: z.string().max(200).optional(),
-  formState: z
-    .record(z.string(), z.json())
-    .refine((state) => JSON.stringify(state).length <= 60000, 'Form submission is too large'),
-});
-// Raw ActionEvent input; messageSchema validates it before persistence and transport.
-export type FormSubmission = { formName?: string; formState: Record<string, unknown> };
-const metadataSchema = z.object({
-  submission: submissionSchema.optional(),
-  uiState: z.record(z.string(), z.unknown()).optional(),
-});
-export const messageSchema = z.object({
-  id: z.string().min(1).max(100),
-  role: z.enum(['user', 'assistant']),
-  metadata: metadataSchema.optional(),
-  text: z.string().max(60000),
-});
+
+export const messageSchema = z.discriminatedUnion('role', [
+  z.object({
+    id: z.string().min(1),
+    role: z.literal('user'),
+    content: z.string(),
+  }),
+  z.object({
+    id: z.string().min(1),
+    role: z.literal('assistant'),
+    content: z.string().optional(),
+    toolCalls: z.array(toolCallSchema).optional(),
+  }),
+  z.object({
+    id: z.string().min(1),
+    role: z.literal('tool'),
+    toolCallId: z.string(),
+    content: z.string(),
+    error: z.string().optional(),
+  }),
+]);
 export type ChatMessage = z.infer<typeof messageSchema>;
 
-// OpenUI's content/context envelope keeps display text separate from model context.
-export function modelMessageContent(message: ChatMessage): string {
-  const { text } = message;
-  const submission = message.role === 'user' ? message.metadata?.submission : undefined;
-  if (!submission) return text;
-  const context = [
-    `User clicked: ${text}`,
-    submission.formState,
-    ...(submission.formName ? [{ formName: submission.formName }] : []),
-  ];
-  return `]]>openui:content\n${text}\n]]>openui:context\n${JSON.stringify(context)}`;
+export function conversationTitle(messages: readonly ChatMessage[]): string {
+  const firstUser = messages.find((message) => message.role === 'user');
+  if (!firstUser) return '新对话';
+  const raw = firstUser.content;
+  const content = raw.startsWith(']]>openui:content\n')
+    ? (raw.slice(']]>openui:content\n'.length).split('\n]]>openui:')[0] ?? raw)
+    : raw;
+  const line = content.trim().split('\n')[0]?.trim() ?? '';
+  return line ? line.slice(0, 40) : '新对话';
 }
-export const requestSchema = z.object({
-  agent: agentSchema,
-  messages: z.array(messageSchema).min(1).max(100),
-  memory: memorySchema.optional(),
-});
+
 export const savedSchema = z.object({
   agents: z.array(agentSchema).max(100),
   conversations: z.array(
@@ -182,13 +177,11 @@ export const savedSchema = z.object({
       agentId: z.string(),
       title: z.string(),
       messages: z.array(messageSchema),
-      memory: memorySchema.optional(),
     }),
   ),
 });
 export type SavedChat = z.infer<typeof savedSchema>;
 export type Conversation = SavedChat['conversations'][number];
-export type ChatTranscript = Pick<Conversation, 'messages' | 'memory'>;
 
 /** 补齐内置智能体并强制其资料为包内最新版，再把非男生头像的记录重新随机分配。 */
 export function normalizeSavedChat(initial: SavedChat): SavedChat {

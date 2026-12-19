@@ -5,9 +5,11 @@ import {
   analyticsAgent,
   analyticsExamples,
   builtinAgents,
+  conversationTitle,
   defaultAgent,
   isMaleAvatar,
   normalizeSavedChat,
+  savedSchema,
   uiExamples,
 } from './index.ts';
 
@@ -29,18 +31,25 @@ test('两个内置智能体按序暴露，资料符合 schema 且提示词在限
 // reordered custom agents, lost conversation memory and mutations of the stored snapshot.
 test('恢复时补齐最新内置资料，保留有效头像、自定义顺序与会话', () => {
   const custom = { id: 'custom', name: '自定义', prompt: '保留提示词', avatarId: 15 };
-  const initial = {
+  const initial = savedSchema.parse({
     agents: [custom, { ...defaultAgent, name: '旧名称', prompt: '旧提示词', avatarId: 15 }],
     conversations: [
       {
         id: 'chat',
         agentId: custom.id,
         title: '保留',
-        messages: [],
-        memory: { summary: '保留摘要', throughId: 'message' },
+        messages: [
+          { id: 'u1', role: 'user', content: '你好' },
+          {
+            id: 'a1',
+            role: 'assistant',
+            toolCalls: [{ id: 'tc1', type: 'function', function: { name: 'get_context', arguments: '{}' } }],
+          },
+          { id: 't1', role: 'tool', toolCallId: 'tc1', content: '{"ok":true}' },
+        ],
       },
     ],
-  };
+  });
   const before = structuredClone(initial);
   const result = normalizeSavedChat(initial);
   assert.deepEqual(
@@ -93,4 +102,19 @@ test('智能问数示例与生成式 UI 示例各三条，字段齐全且问题�
       assert.ok(String(example[key]).length > 0, `example.${key} should not be empty`);
     }
   }
+});
+
+test('conversationTitle 取首条用户消息并去掉 OpenUI content 标记', () => {
+  assert.equal(conversationTitle([]), '新对话');
+  assert.equal(conversationTitle([{ id: 'u1', role: 'user', content: '  在职人数\n第二行' }]), '在职人数');
+  assert.equal(
+    conversationTitle([
+      {
+        id: 'u2',
+        role: 'user',
+        content: ']]>openui:content\n推荐方案\n]]>openui:context\n{"teamSize":3}',
+      },
+    ]),
+    '推荐方案',
+  );
 });

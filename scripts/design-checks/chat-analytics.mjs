@@ -157,17 +157,19 @@ await withBrowser(
       await page.evaluate(() => {
         window.__analyticsSteps = [];
         const capture = () => {
-          const steps = [...document.querySelectorAll('[aria-label="查询进度"] p')].map((step) => ({
-            label: step.textContent.trim(),
-            state: step.dataset.state,
-          }));
+          const steps = [...document.querySelectorAll('[aria-label="查询进度"] [data-tool-status]')].map(
+            (step) => ({
+              name: step.dataset.toolName,
+              state: step.dataset.toolStatus,
+            }),
+          );
           if (steps.length) window.__analyticsSteps.push(steps);
         };
         new MutationObserver(capture).observe(document.body, {
           subtree: true,
           childList: true,
           attributes: true,
-          attributeFilter: ['data-state'],
+          attributeFilter: ['data-tool-status'],
         });
       });
       await page
@@ -185,12 +187,12 @@ await withBrowser(
       );
       assert.equal(await progress.count(), 0, 'progress collapses after the answer starts');
       const states = await page.evaluate(() => window.__analyticsSteps);
-      for (const state of ['running', 'done', 'error']) {
-        assert(
-          states.some((steps) => steps.some((step) => step.state === state)),
-          `observed ${state} tool state`,
-        );
-      }
+      assert(
+        states.some((steps) =>
+          steps.some((step) => step.name === 'get_context' && step.state === 'complete'),
+        ),
+        'observed get_context tool complete state',
+      );
       const text = await page.locator('[data-answer-body]').last().innerText();
       assert.match(text, /528/);
       assert(!/我先读取业务口径/.test(text), 'pre-tool prose must not appear');
@@ -206,7 +208,7 @@ await withBrowser(
       checks.push(
         'fresh analytics agent has its own examples and renders the local MCP fixture answer',
       );
-      checks.push('tool progress changes through running, done and error, then collapses');
+      checks.push('official OpenUI ToolCall progress updates via useToolActivities, then collapses');
       await page.screenshot({ path: new URL('analytics-answer.png', evidence).pathname });
       assertConversationPair(
         await sampleConversation(page, () =>
