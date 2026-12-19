@@ -157,6 +157,8 @@ function negotiateFormat(
 
 const CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+  'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+  'CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
   Vary: 'Accept',
 };
 
@@ -219,7 +221,12 @@ export const Route = createFileRoute('/_image')({
 
         // 转换结果缓存命中：直接返回缓存 Buffer（缓存头照发，内容类型随键固化）
         const accept = request.headers.get('accept');
-        const cacheKey = `${source}|w=${width}|q=${quality}|accept=${accept ?? ''}`;
+        const acceptTier = accept?.includes('image/avif')
+          ? 'avif'
+          : accept?.includes('image/webp')
+            ? 'webp'
+            : 'orig';
+        const cacheKey = `${source}|w=${width}|q=${quality}|fmt=${acceptTier}`;
         const cached = cacheGet(cacheKey);
         if (cached) {
           return new Response(new Uint8Array(cached.body), {

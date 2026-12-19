@@ -23,6 +23,9 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     scrollRestoration: true,
+    defaultStaleTime: 5 * 60 * 1000,
+    defaultPreloadStaleTime: 5 * 60 * 1000,
+    defaultGcTime: 30 * 60 * 1000,
     stringifySearch,
     parseSearch,
   });

@@ -6,25 +6,42 @@ import { createProductError } from '@/lib/product-error';
 import { pageHead } from '@/lib/site-url';
 import styles from './layout-compositions.module.css';
 
+let layoutCatalogCache:
+  | {
+      items: {
+        id: string;
+        name: string;
+        category: string;
+        theme: string;
+        themeSlug: string;
+        src: string | null;
+        thumb: string | null;
+      }[];
+      tabs: { name: string; count: number }[];
+    }
+  | undefined;
+
 // catalog 的图片地址探测（hasImage→node:fs）只能在服务端执行；客户端只拿映射好的图鉴条目
 const getLayoutCatalog = createServerFn({ method: 'GET' }).handler(async () => {
+  if (layoutCatalogCache) return layoutCatalogCache;
   const { catalog, categories, hasImage, imageUrl, thumbnailUrl } =
     await import('@personal-design/layout-compositions');
   // 只把客户端需要的字段传下去，控制负载（原 RSC 时代的注释约定保持不变）
-  const items = catalog.map((item) => ({
-    id: item.id,
-    name: item.name,
-    category: item.category,
-    theme: item.subcategory,
-    themeSlug: item.subcategory_slug,
-    src: hasImage(item) ? imageUrl(item) : null,
-    thumb: hasImage(item) ? thumbnailUrl(item) : null,
-  }));
-  const tabs = categories.map((category) => ({
-    name: category.name,
-    count: items.filter((item) => item.category === category.name).length,
-  }));
-  return { items, tabs };
+  const items = catalog.map((item) => {
+    const available = hasImage(item);
+    return {
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      theme: item.subcategory,
+      themeSlug: item.subcategory_slug,
+      src: available ? imageUrl(item) : null,
+      thumb: available ? thumbnailUrl(item) : null,
+    };
+  });
+  const tabs = categories.map(({ name, count }) => ({ name, count }));
+  layoutCatalogCache = { items, tabs };
+  return layoutCatalogCache;
 });
 
 export const Route = createFileRoute('/products/layout-compositions')({

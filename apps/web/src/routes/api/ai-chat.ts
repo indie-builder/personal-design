@@ -76,11 +76,19 @@ export const Route = createFileRoute('/api/ai-chat')({
         return Effect.runPromise(
           Effect.catch(respond, (error) => {
             if ('status' in error)
-              return Effect.succeed(new Response(error.message, { status: error.status }));
+              return Effect.succeed(
+                new Response(error.message, {
+                  status: error.status,
+                  headers: { 'Cache-Control': 'no-store' },
+                }),
+              );
             if (!request.signal.aborted)
               console.error('[ai-chat] request:', chatErrorMessage(error));
             return Effect.succeed(
-              new Response('问答服务暂时不可用，请稍后重试。', { status: 502 }),
+              new Response('问答服务暂时不可用，请稍后重试。', {
+                status: 502,
+                headers: { 'Cache-Control': 'no-store' },
+              }),
             );
           }),
         );

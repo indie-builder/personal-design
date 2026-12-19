@@ -27,7 +27,11 @@ export async function portfolioResponse(request: Request, path: string[]): Promi
     value ? new URL(value, url.origin).href : '';
   const ok = (body: unknown) =>
     Response.json(body, {
-      headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' },
+      headers: {
+        'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+        'CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+      },
     });
   const missing = () => Response.json({ error: '未找到内容' }, { status: 404 });
   const integer = (key: string, fallback: number, max: number) => {
