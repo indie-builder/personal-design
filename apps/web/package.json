@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "bun": "1.x"
+    "bun": ">=1.4.0"
   },
   "scripts": {
     "dev": "bun scripts/generate-openui-prompt.mjs && bun --bun vite dev",
