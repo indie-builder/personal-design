@@ -2,7 +2,7 @@
 
 [English](README.md) · 中文
 
-个人设计作品集。首页按上线日期排列作品时间轴，每个作品点开后都是一个基于真实内容、可以完整浏览的产品。站点基于 TanStack Start、Tailwind CSS v4 和 pnpm workspace。
+个人设计作品集。首页按上线日期排列作品时间轴，每个作品点开后都是一个基于真实内容、可以完整浏览的产品。站点基于 TanStack Start、Tailwind CSS v4 和 Bun workspace。
 
 ## 作品
 
@@ -18,15 +18,14 @@
 
 ## 本地运行
 
-需要 Node.js 24、pnpm 12，以及全局安装的 [Portless](https://github.com/vercel-labs/portless)。开发和本地生产预览统一走 Portless，地址固定为 <https://personal-design.localhost>，无需指定应用端口。
+需要 [Bun](https://bun.sh) 1.5+。[Portless](https://github.com/vercel-labs/portless) 已随仓库 devDependencies 安装；开发和本地生产预览统一走 Portless，地址固定为 <https://personal-design.localhost>，无需指定应用端口。
 
 ```bash
-npm install -g portless          # 本机已安装可跳过
-pnpm install
-pnpm dev
+bun install
+bun run dev
 ```
 
-首次运行会自动启动 HTTPS 代理并信任本地证书；macOS/Linux 绑定 443 端口时可能要求 sudo 密码。生产预览先运行 `pnpm build`，再运行 `pnpm start`；两种模式共用同一域名，切换前先用 Ctrl+C 停止当前服务。Git worktree 会自动使用独立子域名，以启动日志中的 URL 为准。
+首次运行会自动启动 HTTPS 代理并信任本地证书；macOS/Linux 绑定 443 端口时可能要求 sudo 密码。生产预览先运行 `bun run build`，再运行 `bun run start`；两种模式共用同一域名，切换前先用 Ctrl+C 停止当前服务。Git worktree 会自动使用独立子域名，以启动日志中的 URL 为准。
 
 ## 参与维护
 

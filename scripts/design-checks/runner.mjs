@@ -20,7 +20,12 @@ export async function runSuites(suites, base, report, { cwd = root, stdio = 'inh
   for (const suite of suites) {
     const startedAt = Date.now();
     const code = await new Promise((resolve) => {
-      const child = spawn(process.execPath, [fileURLToPath(new URL(`../../${suite.file}`, import.meta.url))], {
+      const filePath = fileURLToPath(new URL(`../../${suite.file}`, import.meta.url));
+      const args =
+        typeof Bun !== 'undefined' && suite.file.endsWith('.test.mjs')
+          ? ['test', filePath]
+          : [filePath];
+      const child = spawn(process.execPath, args, {
         cwd, stdio,
         env: { ...process.env, DESIGN_BASE_URL: base.origin, PORTFOLIO_API_BASE: base.origin },
       });

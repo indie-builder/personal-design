@@ -5,6 +5,7 @@ import { siteUrl } from '@/lib/site-url';
 // 详情页可经网格与分类链接被正常发现。输出格式与 Next metadata sitemap 一致。
 const paths = [
   '',
+  '/products/builder-passport',
   '/products/design-engineer-tools',
   '/products/layout-compositions',
   '/products/muse',

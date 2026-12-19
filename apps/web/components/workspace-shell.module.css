@@ -36,6 +36,18 @@
 .canvasHeader { position:fixed; z-index:40; top:0; left:0; width:auto; max-width:none; justify-content:flex-start; gap:12px; background:transparent; pointer-events:none; }
 .canvasHeader > * { pointer-events:auto; }
 
+/* Passport back link blends into the cutting mat silk-screen margin across all mat themes. */
+.passportHeader { top:6px; left:6%; min-height:0; padding:0; }
+.passportHeader .brand { min-height:32px; gap:6px; font-size:13px; font-weight:500; color:rgba(234,244,236,.78); text-shadow:0 1px 2px rgba(10,22,14,.28); }
+.passportHeader .brand h1 { color:inherit; }
+.passportHeader .backIcon { width:15px; height:15px; color:rgba(234,244,236,.68); }
+@media(hover:hover) and (pointer:fine) {
+  .passportHeader .brand:hover, .passportHeader .brand:hover .backIcon { color:#f4faf5; }
+}
+.passportHeader .brand:focus-visible { outline:2px solid rgba(244,250,245,.85); outline-offset:4px; color:#f4faf5; }
+.passportHeader .brand:focus-visible .backIcon { color:#f4faf5; }
+@media(max-width:1023px) { .passportHeader { top:10px; left:16px; padding:0; } }
+
 /* Reserve the shared page header above the independent mobile demo. */
 .chatShell { --ai-header-height:72px; display:flow-root; }
 @media(min-width:800px) {

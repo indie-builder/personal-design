@@ -41,6 +41,7 @@ test('fixture environment overrides inherited model, MCP and proxy settings', ()
   assert.equal(env.PORTLESS_LAN, '0');
   assert.equal(env.PORTLESS_SYNC_HOSTS, '0');
   assert.equal(env.PORTLESS_WILDCARD, '0');
+  assert.equal(env.PORTLESS_UNPRIVILEGED, '1');
   assert.equal(env.PORTLESS, '1');
   assert.equal(env.PORTLESS_APP_PORT, '');
   assert.equal(env.NODE_EXTRA_CA_CERTS, '/test/state/ca.pem');
@@ -62,7 +63,7 @@ test('test certificate trust marker belongs only to the dedicated state director
 test('missing production build fails before starting any services', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'chat-build-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await assert.rejects(requireBuild(root), /pnpm build/);
+  await assert.rejects(requireBuild(root), /bun run build/);
   await mkdir(join(root, 'apps/web/.output/server'), { recursive: true });
   await writeFile(join(root, 'apps/web/.output/server/index.mjs'), 'fixture');
   await requireBuild(root);
@@ -104,6 +105,7 @@ test('cleanup terminates only the owned process and can be called again', async 
   });
   await new Promise((resolve) => child.once('spawn', resolve));
   await stopProcess(child);
+  if (child.signalCode === null && child.exitCode === null) await once(child, 'exit');
   assert.notEqual(child.signalCode, null);
   await stopProcess(child);
 });
@@ -131,7 +133,9 @@ async function processTree(t, detached) {
     for (const id of [pid, parent.pid]) {
       try {
         process.kill(id, 'SIGKILL');
-      } catch {}
+      } catch {
+        // Process may already have exited during cleanup.
+      }
     }
   });
   return { parent, pid };
@@ -176,7 +180,9 @@ test('a stalled child command has a deadline and is cleaned before rejecting', a
   t.after(() => {
     try {
       process.kill(-child.pid, 'SIGKILL');
-    } catch {}
+    } catch {
+      // Process group may already have exited during cleanup.
+    }
   });
   await assert.rejects(
     waitForExit(child, { timeoutMs: 20, graceMs: 20, label: 'fixture-command' }),

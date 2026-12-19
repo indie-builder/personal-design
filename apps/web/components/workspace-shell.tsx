@@ -101,6 +101,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   );
   const title = currentProduct?.name ?? '作品时间轴';
   const isChat = currentProduct?.slug === 'ai-chat';
+  const isPassport = currentProduct?.slug === 'builder-passport';
   const isLanding = isHome || pathname === currentProduct?.href;
 
   function navigate(href: string, scroll?: boolean, direction?: string) {
@@ -299,7 +300,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             跳至内容
           </a>
           <header
-            className={`${styles.header} ${isHome ? '' : styles.innerHeader} ${currentProduct?.slug === 'ai-coding-dictionary' ? styles.canvasHeader : ''} ${isChat ? styles.chatHeader : ''}`}
+            className={`${styles.header} ${isHome ? '' : styles.innerHeader} ${currentProduct?.slug === 'ai-coding-dictionary' || isPassport ? styles.canvasHeader : ''} ${isPassport ? styles.passportHeader : ''} ${isChat ? styles.chatHeader : ''}`}
           >
             <div className={styles.identity}>
               {isHome && <TaichiAvatar />}
@@ -344,7 +345,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 </WorkspaceLink>
               )}
             </div>
-            <ThemeToggle hidden={isChat} />
+            <ThemeToggle hidden={isChat || isPassport} />
           </header>
           <div id="workspace-content" tabIndex={-1} className={styles.content}>
             {children}

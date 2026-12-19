@@ -1,35 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { mock } from 'bun:test';
 import { PassThrough, Readable } from 'node:stream';
 import { Effect } from 'effect';
 import { aiChatProvider } from '../../../scripts/design-checks/fixtures/ai-chat-provider.mjs';
 import { assertChatStream } from '../../../scripts/design-checks/chat-stream-protocol.mjs';
 
 // Replay real Pi sessions through the provider HTTP boundary, without sockets or real credentials.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === '@tanstack/react-start/server-only')
-      return { url: 'data:text/javascript,export{}', shortCircuit: true };
-    if (
-      context.parentURL?.startsWith(new URL('./', import.meta.url).href) &&
-      specifier.startsWith('./') &&
-      !/\.[a-z]+$/.test(specifier)
-    )
-      return nextResolve(`${specifier}.ts`, context);
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    if (url.endsWith('/openui-system-prompt.json'))
-      return {
-        format: 'module',
-        source: `export default ${readFileSync(new URL(url), 'utf8')}`,
-        shortCircuit: true,
-      };
-    return nextLoad(url, context);
-  },
-});
+mock.module('@tanstack/react-start/server-only', () => ({}));
 const { createChatResponse } = await import('./chat-response.ts');
 const { analyticsAgent } = await import('@personal-design/ai-chat');
 const { createParser } = await import('@openuidev/lang-core');

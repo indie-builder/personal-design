@@ -203,6 +203,7 @@ export function HomeView({
                               <PreviewImage
                                 key={preview.src}
                                 {...preview}
+                                fit={product.slug === 'builder-passport' ? 'cover' : 'contain'}
                                 priority={index === 0 && i === 0}
                               />
                             ))

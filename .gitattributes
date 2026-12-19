@@ -24,6 +24,7 @@ apps/web/lib/openui-system-prompt.json linguist-generated=true
 .agents/skills/harness-code-check/** -linguist-vendored
 docs/design/open-design/source/** linguist-vendored=true
 apps/web/public/ai-coding-atlas/** linguist-vendored=true
+apps/web/public/builder-passport/** linguist-vendored=true
 packages/personal-sites/promo/references/SceneOpen.tsx linguist-vendored=true
 
 # Machine-written acceptance and benchmark results; Markdown stays checked.

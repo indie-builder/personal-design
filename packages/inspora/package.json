@@ -7,13 +7,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "sync": "node scripts/sync.ts",
-    "typecheck": "tsc --noEmit"
+    "sync": "bun scripts/sync.ts",
+    "typecheck": "bun check"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
-    "playwright": "^1.64.1",
-    "typescript": "7.0.2"
+    "playwright": "^1.64.1"
   },
   "dependencies": {
     "@effect/platform-node": "4.0.6",

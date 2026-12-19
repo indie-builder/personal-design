@@ -1,34 +1,24 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { registerHooks } from 'node:module';
+import { plugin } from 'bun';
 
 const reads = { refs: 0 };
 globalThis.__museDetailReads = reads;
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('@/lib/'))
-      return nextResolve(
-        new URL(`./${specifier.slice('@/lib/'.length)}.ts`, import.meta.url).href,
-        context,
-      );
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    const result = nextLoad(url, context);
-    if (url.includes('/packages/inspora/src/index.ts')) {
-      return {
-        ...result,
-        source:
-          String(result.source)
-            .replace(/export function listPosts\(/, 'export function listPostsBlocked(')
-            .replace(
-              /export function listPostRefs\(\): InsporaPostRef\[\] \{/,
-              'export function listPostRefs(): InsporaPostRef[] { globalThis.__museDetailReads.refs++;',
-            ) +
-          '\nexport function listPosts() { throw new Error("Detail must not load the full catalog"); }\n',
-      };
-    }
-    return result;
+plugin({
+  name: 'muse-detail-inspora-guard',
+  setup(build) {
+    build.onLoad({ filter: /packages\/inspora\/src\/index\.ts$/ }, ({ path }) => {
+      const source =
+        readFileSync(path, 'utf8')
+          .replace(/export function listPosts\(/, 'export function listPostsBlocked(')
+          .replace(
+            /export function listPostRefs\(\): InsporaPostRef\[\] \{/,
+            'export function listPostRefs(): InsporaPostRef[] { globalThis.__museDetailReads.refs++;',
+          ) +
+        '\nexport function listPosts() { throw new Error("Detail must not load the full catalog"); }\n';
+      return { contents: source, loader: 'ts' };
+    });
   },
 });
 

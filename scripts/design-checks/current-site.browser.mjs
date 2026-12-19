@@ -51,11 +51,11 @@ export async function verifyCurrentSite(tab, cdp, viewport) {
       await until('document.getElementById("home-timeline").scrollLeft<=1');
       await timeline.press('ArrowRight');
       await until(`Math.abs(document.getElementById('home-timeline').scrollLeft-${step})<=1`);
-      assert.equal(await ui.locator('[data-timeline-stop] a').count(), 7);
+      assert.equal(await ui.locator('[data-timeline-stop] a').count(), 8);
       assert.equal(await ui.locator('[data-timeline-end]').count(), 1);
       await ui.getByRole('link', { name: '跳至内容', exact: true }).press('Enter');
       await until('document.activeElement.id==="workspace-content"');
-      checks.push({ width, theme: selectedTheme, home: 'bounds, button, arrows, seven products, skip link' });
+      checks.push({ width, theme: selectedTheme, home: 'bounds, button, arrows, eight products, skip link' });
 
       await visit('/products/design-engineer-tools', 'section[aria-label="设计工程工具目录"]', width);
       const tools = await ui.evaluate(() => [...document.querySelectorAll('section[aria-label="设计工程工具目录"] a')].map(a => ({ href: a.href, name: a.textContent.trim(), target: a.target, rel: a.rel })));
@@ -106,6 +106,10 @@ export async function verifyCurrentSite(tab, cdp, viewport) {
       await button('开始游戏').waitFor({ state: 'visible' });
       checks.push({ width, arcade: 'five choices, start, pause, reset' });
 
+      await visit('/products/builder-passport', 'iframe[title="陈远个人工程护照交互翻页体验"]', width);
+      await until(`(()=>{const f=document.querySelector('iframe[title="陈远个人工程护照交互翻页体验"]'),r=f.contentDocument?.getElementById('root');return !!r&&r.children.length>0})()`, 30000);
+      checks.push({ width, builderPassport: 'same-origin iframe rendered passport root' });
+
       await visit('/products/layout-compositions/1', 'main h1', width);
       await ui.getByRole('heading', { name: '找不到这个页面', exact: true }).waitFor({ state: 'visible' });
       await ui.getByRole('link', { name: '回到首页', exact: true }).press('Enter');
@@ -115,7 +119,7 @@ export async function verifyCurrentSite(tab, cdp, viewport) {
     return { passed: issues.length === 0, base, checks, issues };
   } catch (error) {
     const state = await evaluate(`({url:location.href,theme:document.documentElement.dataset.theme,saved:localStorage.getItem('theme'),frames:[...document.querySelectorAll('iframe')].map(f=>({title:f.title,theme:f.contentDocument?.documentElement.dataset.theme,host:f.contentWindow.parent.document.documentElement.dataset.theme}))})`);
-    throw new Error(error.message + ' State: ' + JSON.stringify(state));
+    throw new Error(error.message + ' State: ' + JSON.stringify(state), { cause: error });
   } finally {
     await tab.goto(base + '/');
   await tab.playwright.waitForLoadState({state: 'domcontentloaded'});

@@ -1,16 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { mock } from 'bun:test';
 
-// server-only 在非 RSC 环境会抛错；单测里替换为空模块（进程级注册，测试进程退出即失效）。
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === 'server-only') {
-      return { url: 'data:text/javascript,export%20%7B%7D', shortCircuit: true };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+// server-only 在非 RSC 环境会抛错；单测里替换为空模块。
+mock.module('server-only', () => ({}));
 
 const { analyticsToolNames, analyticsToolLabel, createAnalyticsTools } = await import(
   './analytics-tools.ts'

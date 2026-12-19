@@ -2,7 +2,7 @@
 
 English · [中文](README.zh-CN.md)
 
-A personal design collection. The homepage lists the work on a timeline ordered by launch date, and each entry opens a fully browsable product built on real content. The site runs on TanStack Start, Tailwind CSS v4, and a pnpm workspace.
+A personal design collection. The homepage lists the work on a timeline ordered by launch date, and each entry opens a fully browsable product built on real content. The site runs on TanStack Start, Tailwind CSS v4, and a Bun workspace.
 
 ## Products
 
@@ -18,15 +18,14 @@ A personal design collection. The homepage lists the work on a timeline ordered 
 
 ## Run locally
 
-You need Node.js 24, pnpm 12, and [Portless](https://github.com/vercel-labs/portless) installed globally. Development and local production preview both go through Portless at <https://personal-design.localhost>, so there is no app port to manage.
+You need [Bun](https://bun.sh) 1.5+. [Portless](https://github.com/vercel-labs/portless) is installed as a workspace devDependency; development and local production preview both go through Portless at <https://personal-design.localhost>, so there is no app port to manage.
 
 ```bash
-npm install -g portless          # skip if already installed
-pnpm install
-pnpm dev
+bun install
+bun run dev
 ```
 
-The first run starts an HTTPS proxy and trusts the local certificate; on macOS/Linux it may ask for your sudo password to bind port 443. For a production preview, run `pnpm build` and then `pnpm start`. Both modes share one domain, so stop the running one with Ctrl+C before switching. Git worktrees get their own subdomain. Use the URL from the startup log.
+The first run starts an HTTPS proxy and trusts the local certificate; on macOS/Linux it may ask for your sudo password to bind port 443. For a production preview, run `bun run build` and then `bun run start`. Both modes share one domain, so stop the running one with Ctrl+C before switching. Git worktrees get their own subdomain. Use the URL from the startup log.
 
 ## Contributing
 

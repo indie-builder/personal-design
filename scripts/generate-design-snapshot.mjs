@@ -17,7 +17,7 @@ try {
   });
   if (existing !== content) {
     if (process.argv.includes('--check')) {
-      throw new Error('Design snapshot is missing or stale. Run pnpm generate:design.');
+      throw new Error('Design snapshot is missing or stale. Run bun run generate:design.');
     }
     await writeFile(destination, content);
   }

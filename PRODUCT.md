@@ -21,7 +21,7 @@ web
 
 ## Operating Context
 
-pnpm monorepo（apps/web 唯一站点 + packages/* 内容数据包），TanStack Start（Vite + Nitro）+ Tailwind v4，portless 本地开发（https://personal-design.localhost）。内容通过各包的 sync 脚本增量同步。
+Bun monorepo（apps/web 唯一站点 + packages/* 内容数据包），TanStack Start（Vite + Nitro）+ Tailwind v4，portless 本地开发（https://personal-design.localhost）。内容通过各包的 sync 脚本增量同步。
 
 ## Capabilities and Constraints
 
@@ -32,6 +32,7 @@ pnpm monorepo（apps/web 唯一站点 + packages/* 内容数据包），TanStack
 - AI Coding 词典作为第五个作品，直接嵌入本地保存的原版知识网，保留节点、镜头、收起式搜索、选择和放射动效，不重建图谱。收录 71 个来源词条、七个章节；详情使用 Impeccable 阅读面，中英释义与逐段对应的完整中英正文同时可读，专业术语保留英文。原有中文概述作为单独数据保留，不充当全文译文。关联术语默认收起，展开后按章节呈现紧凑链接；支持内容定位、完整名称的相邻导航、关闭与 Esc 焦点返回，移除分享、Copy Markdown 和旧详情组件。背景和配色跟随项目主题，字体使用 Albert Sans；节点放大约 15%，用用户确认的低饱和浅色区分章节，保留选中外圈、径向避让与清晰标签。不放外部平台入口，不播放原版 loading 开场；配色切换和声音功能已移除。词典内容以本地运行版本交付；更新上游需重新捕获。
 - AI 问答作为第六个作品，桌面与移动端均为单列聊天。顶部选择或创建智能体，创建仅需名称与系统提示词；智能体和会话保存在当前浏览器。默认「生成式 UI 助手」内置轻舟协作选型案例，串联需求表单、方案对比、两周试用、数据图表及决策闭环；首页问题直接围绕案例，不要求用户提及组件或技术；每个智能体从用户提供的20张素材中的15张男生头像里随机分配一张并保存。内置「智能问数」分析虚构公司星辰科技的仿真 HR 数据，支持业务口径查询、指标主题与图表呈现，查询期间分步显示进度；数据为演示样本，工具由服务端白名单注册。后端使用 Pi Coding Agent Harness 接智谱 Coding Plan，前端统一由 OpenUI 官方完整组件库渲染文字、表格、图表、表单及交互控件。支持多轮上下文，较早对话按阈值整理摘要，最近六条保留原文；摘要随会话保存与复用。
 - 文字游乐场作为第七个作品，将标题文字变成打砖块、贪吃蛇、文字射击、飞字打靶与文字跑酷的游戏对象。刷新轮换五款，也可直接切换；支持得分、剩余目标、扣命、过关、暂停与重来，键盘／鼠标／触摸输入；仅大标题文字作为目标，标点和说明不参与。纯本地运行。黑白像素游戏区适配全站字体与主题，跑酷角色复用已有时间轴精灵。
+- 工程护照作为第八个作品，以同源 iframe 全视口沉浸嵌入本地同步的交互式实体护照构建产物（保留独立的 Three.js WebGL2 / CSS 3D 双引擎翻页、切割垫桌面、Web Audio 程序化音效与 A4 打印简历）。左上角返回链接以丝印低对比度配色融入切割垫边距，不设实色顶栏与站内主题开关；状态变更通过轻量桥接同步到外层 URL。
 - 站点自有动效不新增通用动画库依赖；词典使用原版运行资源。中文界面为主，支持双主题、键盘、触摸及减少动态效果。
 - 详情只呈现作品内容、作者、分类和原作链接；原始 JSON 与同步元数据只在内部保存，不向访客展示。
 - 用户确认：访客可见处不得出现数据来源站点的引用说明，产品改用自有命名；技术内部（包名、同步脚本）可保留事实性描述。
@@ -50,6 +51,7 @@ pnpm monorepo（apps/web 唯一站点 + packages/* 内容数据包），TanStack
 - inspora 包（对外「灵感集」）：持续增量同步设计灵感；数据库、海报、缩略图与头像本地化，大图与视频按本地文件可用性回退原站媒体；显示数量以查询 API 为准。
 - design-engineer-tools 包（对外「设计工程工具」）：`pnpm sync:design-engineer-tools` 从公开目录同步到 `catalog.json`，在解析到至少 10 个分类与 100 个工具时才原子更新；页面只通过包的查询 API 读取数据。
 - ai-coding-dictionary 包：词条数据在包内 `catalog.json`，站点以 iframe 加载 `public/ai-coding-atlas/` 的本地运行版本。上游快照与增量同步/翻译脚本已退役（2026-09-27）；后续更新词典需重新捕获上游并重建运行资源。
+- builder-passport 包（对外「工程护照」）：`pnpm sync:builder-passport` 从相邻 `personal-sites2` 仓库的构建产物同步至 `apps/web/public/builder-passport/`，自动将字体与封面路径改为相对路径并注入同源状态/剪贴板桥接脚本。
 - 无 testimonials、客户、商业数据；不得虚构。
 
 ## Product Principles

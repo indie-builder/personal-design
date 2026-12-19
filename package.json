@@ -2,39 +2,53 @@
   "name": "personal-design",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "node": "24.x"
+    "bun": "1.x"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "trustedDependencies": [
+    "esbuild",
+    "sharp",
+    "unrs-resolver"
+  ],
+  "overrides": {
+    "@effect/platform-node-shared": "4.0.6",
+    "undici": "8.12.3"
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
-    "check:staged-tokens": "node scripts/check-staged-tokens.mjs",
-    "generate:design": "node scripts/generate-design-snapshot.mjs",
-    "check:design": "node scripts/generate-design-snapshot.mjs --check",
-    "dev": "portless",
-    "build": "pnpm --filter @personal-design/web build",
-    "start": "portless --script start",
-    "lint": "pnpm --filter @personal-design/web lint && pnpm lint:scripts",
-    "lint:scripts": "apps/web/node_modules/.bin/oxlint --deny-warnings scripts",
-    "check:navigation": "node scripts/check-navigation.mjs",
-    "test:navigation": "node --test scripts/check-navigation.test.mjs",
-    "check:skills": "node scripts/check-skills.mjs",
-    "check:http": "node scripts/design-checks/run-http.mjs",
-    "check:browser": "node scripts/design-checks/run-all.mjs",
-    "check:chat": "node scripts/design-checks/run-chat.mjs",
-    "test": "node --test \"apps/web/lib/*.test.mjs\" \"packages/*/src/*.test.mjs\" \"packages/*/scripts/*.test.{mjs,ts}\" \"scripts/check-*.test.mjs\" \"scripts/design-checks/*.test.mjs\"",
-    "format": "oxfmt --write 'apps/web/{src,components,lib}/**/*.{ts,tsx}' 'apps/web/*.{ts,mjs}' 'packages/*/src/**/*.ts' 'packages/*/scripts/**/*.{mjs,ts}'",
-    "format:check": "oxfmt --check 'apps/web/{src,components,lib}/**/*.{ts,tsx}' 'apps/web/*.{ts,mjs}' 'packages/*/src/**/*.ts' 'packages/*/scripts/**/*.{mjs,ts}'",
-    "typecheck": "pnpm -r typecheck",
-    "sync:layouts": "pnpm --filter @personal-design/layout-compositions sync",
-    "sync:design-engineer-tools": "pnpm --filter @personal-design/design-engineer-tools sync",
-    "sync:personal-sites": "pnpm --filter @personal-design/personal-sites sync",
-    "sync:inspora": "pnpm --filter @personal-design/inspora sync",
-    "test:portfolio-api": "node --test scripts/portfolio-api.test.mjs",
-    "sync:ai-chat-avatars": "pnpm --filter @personal-design/ai-chat sync:avatars"
+    "check:staged-tokens": "bun scripts/check-staged-tokens.mjs",
+    "generate:design": "bun scripts/generate-design-snapshot.mjs",
+    "check:design": "bun scripts/generate-design-snapshot.mjs --check",
+    "dev": "bun --bun portless",
+    "build": "bun run --filter @personal-design/web build",
+    "start": "bun --bun portless --script start",
+    "lint": "bun run --filter @personal-design/web lint && bun run lint:scripts",
+    "lint:scripts": "bun lint --no-script --max-warnings=0 scripts",
+    "check:navigation": "bun scripts/check-navigation.mjs",
+    "test:navigation": "bun test scripts/check-navigation.test.mjs",
+    "check:skills": "bun scripts/check-skills.mjs",
+    "check:http": "bun scripts/design-checks/run-http.mjs",
+    "check:browser": "bun scripts/design-checks/run-all.mjs",
+    "check:chat": "bun scripts/design-checks/run-chat.mjs",
+    "test": "bun test --parallel --timeout=30000 --path-ignore-patterns scripts/portfolio-api.test.mjs apps/web/lib packages scripts",
+    "format": "bun fmt --no-script 'apps/web/{src,components,lib}/**/*.{ts,tsx}' 'apps/web/*.{ts,mjs}' 'packages/*/src/**/*.ts' 'packages/*/scripts/**/*.{mjs,ts}'",
+    "format:check": "bun fmt --no-script --check 'apps/web/{src,components,lib}/**/*.{ts,tsx}' 'apps/web/*.{ts,mjs}' 'packages/*/src/**/*.ts' 'packages/*/scripts/**/*.{mjs,ts}'",
+    "typecheck": "bun run --filter '*' typecheck",
+    "sync:layouts": "bun run --filter @personal-design/layout-compositions sync",
+    "sync:design-engineer-tools": "bun run --filter @personal-design/design-engineer-tools sync",
+    "sync:personal-sites": "bun run --filter @personal-design/personal-sites sync",
+    "sync:builder-passport": "bun run --filter @personal-design/builder-passport sync",
+    "sync:inspora": "bun run --filter @personal-design/inspora sync",
+    "test:portfolio-api": "bun test scripts/portfolio-api.test.mjs",
+    "sync:ai-chat-avatars": "bun run --filter @personal-design/ai-chat sync:avatars"
   },
   "devDependencies": {
-    "oxfmt": "^0.74.0",
-    "playwright": "1.64.1"
+    "playwright": "1.64.1",
+    "portless": "^0.19.0"
   }
 }
