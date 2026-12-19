@@ -102,7 +102,7 @@ test('derives every regression check once in the manifest order', () => {
   assert(!suites.some((suite) => suite.file.endsWith('/run-all.mjs')));
   assert.equal(
     suites.map((suite) => suite.file.split('/').pop()).join(' '),
-    'verify-design.mjs verify-design-routes.mjs portfolio-api.test.mjs home.mjs layouts-check.mjs layouts-states.mjs layout-first-paint.mjs muse-behavior.mjs muse-recovery.mjs shared-browser.cjs shared-autoplay.cjs journeys.mjs personal-sites.mjs',
+    'verify-design.mjs verify-design-routes.mjs portfolio-api.test.mjs home.mjs layouts-check.mjs layouts-states.mjs layout-first-paint.mjs muse-behavior.mjs muse-recovery.mjs shared-browser.mjs shared-autoplay.mjs journeys.mjs personal-sites.mjs',
   );
 });
 

@@ -1,4 +1,4 @@
-import { cdpEvaluate } from './harness.cjs';
+import { cdpEvaluate } from './harness.mjs';
 // CDP browser check. Failures: static visible tile, motion continuing under
 // reduced motion/keyboard/offscreen, failure to resume, or a loop surviving exit.
 // Before calling, reveal the Word Arcade tile using the timeline's native buttons.

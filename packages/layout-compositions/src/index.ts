@@ -88,14 +88,23 @@ export function getLayoutById(id: string): LayoutItem | undefined {
   return byId.get(id);
 }
 
-/** 媒体 base：缺省为空（本地 public 路径）；设 NEXT_PUBLIC_MEDIA_BASE_URL（对象存储公开域名）后返回绝对 URL */
-const MEDIA_BASE = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? '').replace(/\/+$/, '');
-const MEDIA_VERSION = process.env.NEXT_PUBLIC_MEDIA_VERSION;
+/** 媒体 base：缺省为空（本地 public 路径）；设 VITE_MEDIA_BASE_URL（对象存储公开域名）后返回绝对 URL */
+const MEDIA_BASE = (import.meta.env.VITE_MEDIA_BASE_URL ?? '').replace(/\/+$/, '');
+const MEDIA_VERSION = import.meta.env.VITE_MEDIA_VERSION;
 
 /** 上游仓库的 jsDelivr CDN（热链原图用，免自建存储） */
 const UPSTREAM_CDN = 'https://cdn.jsdelivr.net/gh/nevertoday/350-layout-compositions@main/';
 
-const PUBLIC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/public');
+const PKG_DIR = dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR =
+  [
+    resolve(PKG_DIR, '../../../apps/web/public'),
+    resolve(PKG_DIR, '../../../public'),
+    resolve(PKG_DIR, '../public'),
+    resolve(process.cwd(), 'public'),
+    resolve(process.cwd(), 'apps/web/public'),
+  ].find((dir) => existsSync(join(dir, 'icon.png'))) ??
+  resolve(PKG_DIR, '../../../apps/web/public');
 
 type Corrections = Record<string, { v2?: string; v1?: string; missing?: boolean }>;
 const corrections = rawCorrections as Corrections;

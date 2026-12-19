@@ -12,8 +12,6 @@ import {
 } from '@/lib/chat-error';
 import { createChatResponse } from '@/lib/chat-response';
 
-// Next 时代的 export const maxDuration = 120：本地 node 输出不受影响；
-// 部署到 Vercel（Nitro preset）时需在部署侧为该路由配置 120s 函数超时后迁移此注释。
 export const Route = createFileRoute('/api/ai-chat')({
   server: {
     handlers: {

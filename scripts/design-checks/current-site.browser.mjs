@@ -1,4 +1,4 @@
-import { button as buttons, cdpEvaluate } from './harness.cjs';
+import { button as buttons, cdpEvaluate } from './harness.mjs';
 // Pass a compatible production tab, CDP session and viewport adapter.
 // await verifyCurrentSite(tab, await tab.capabilities.get('cdp'), await browser.capabilities.get('viewport'));
 import assert from 'node:assert/strict';

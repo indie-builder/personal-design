@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { chatErrorMessage } from './chat-error.ts';
 test('chat diagnostics keep cause and redact credentials without serializing payloads', () => {

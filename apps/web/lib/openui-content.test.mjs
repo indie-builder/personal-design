@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 import { createLibrary, defineComponent, createParser } from '@openuidev/react-lang';
 import { z } from 'zod';
 import { uniqueOpenUiReferences } from './openui-content.ts';

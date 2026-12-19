@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 import { shuffleBooks } from './book-shuffle.ts';
 
 test('every round visits all books once and avoids repeating the boundary book', () => {

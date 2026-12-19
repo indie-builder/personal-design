@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Existing Playwright regression suite, plus HTTP/API checks. This is not full product coverage.
-// Run against pnpm build + pnpm start, with DESIGN_BASE_URL set to the actual Portless URL.
+// Run against bun run build + bun run start, with DESIGN_BASE_URL set to the actual Portless URL.
 // Motion checks below are the injected tab/cdp modules from docs/design/execution/README.md;
 // the Playwright adapter wraps a headless page to that documented interface.
 const here = dirname(fileURLToPath(import.meta.url));

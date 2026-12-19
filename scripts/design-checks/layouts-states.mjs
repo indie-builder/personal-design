@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { baseUrl, withBrowser, writeEvidence, capturePageErrors } from './harness.cjs';
+import { baseUrl, withBrowser, writeEvidence, capturePageErrors } from './harness.mjs';
 
 // 布局参考状态回归：只保留书架与 cat/page 画册入口，旧独立图鉴地址一律 404，
 // 缺图条目仍可定位书页且不弹放大，

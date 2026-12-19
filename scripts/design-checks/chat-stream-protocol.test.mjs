@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 import { assertChatStream } from './chat-stream-protocol.mjs';
 
 const chunk = (delta, finish_reason = null) => ({

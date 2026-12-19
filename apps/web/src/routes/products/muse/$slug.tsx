@@ -18,7 +18,7 @@ import styles from './$slug.module.css';
 // 扫描结果即可；sync 重新生成的是下一次部署的新 DB，与本进程缓存天然隔离。
 let postRefsCache: ReturnType<typeof listPostRefs> | undefined;
 
-// getPostBySlug/listPostRefs 读 inspora.db（node:sqlite），只能在服务端执行
+// getPostBySlug/listPostRefs 读 inspora.db（bun:sqlite），只能在服务端执行
 const getMuseDetail = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string(), query: z.string() }))
   .handler(async ({ data }) => {

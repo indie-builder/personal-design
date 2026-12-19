@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { baseUrl, withBrowser } from './harness.cjs';
+import { baseUrl, withBrowser } from './harness.mjs';
 
 // 个人网站页行为回归：对齐 docs/design/README.md 契约——宣传片可视静音循环、
 // 点击与空格／Enter 切换播放、reduced-motion 不自动播放但手动播放可用、

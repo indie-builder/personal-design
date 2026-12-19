@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterEach, spyOn, test } from 'bun:test';
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openDatabase } from '../scripts/db.ts';
+
+const cleanups = [];
+afterEach(async () => {
+  while (cleanups.length) await cleanups.pop()();
+});
+const onCleanup = (fn) => cleanups.push(fn);
 
 function originalCards(posts) {
   return posts.map((post) => ({
@@ -20,18 +26,19 @@ function originalCards(posts) {
   }));
 }
 
-async function fixture(t) {
+async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'inspora-cards-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  onCleanup(() => rm(root, { recursive: true, force: true }));
   const pkg = path.join(root, 'packages/inspora');
   await mkdir(path.join(pkg, 'src'), { recursive: true });
   await copyFile(new URL('./index.ts', import.meta.url), path.join(pkg, 'src/index.ts'));
   const publicDir = path.join(root, 'apps/web/public/inspora');
   await mkdir(publicDir, { recursive: true });
+  await writeFile(path.join(root, 'apps/web/public/icon.png'), '');
   for (const name of ['local.mp4', 'thumb.webp', 'poster.webp'])
     await writeFile(path.join(publicDir, name), 'fixture');
   const { db } = openDatabase(path.join(pkg, 'inspora.db'));
-  t.after(() => db.close());
+  onCleanup(() => db.close());
   const postInsert = db.prepare(`INSERT INTO posts
     (id, slug, title, creator_name, category, industries, styles, created_at, synced_at, source, tweet_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -72,8 +79,8 @@ async function fixture(t) {
   return { api, add };
 }
 
-test('cards preserve visibility, order, missing media, full counts and search metadata', async (t) => {
-  const { api, add } = await fixture(t);
+test('cards preserve visibility, order, missing media, full counts and search metadata', async () => {
+  const { api, add } = await fixture();
   assert.deepEqual(api.listPostCards(), []);
   add('empty', [], { industries: '["design",1,null]', styles: '{broken' });
   add('sparse', [{ position: 9 }, { position: 3 }, { position: 3, type: 'video' }], {
@@ -96,8 +103,8 @@ test('cards preserve visibility, order, missing media, full counts and search me
   assert.equal(api.listPostCards()[1].mediaCount, 3);
 });
 
-test('cards preserve local URLs, empty strings, video preview and fallback rules', async (t) => {
-  const { api, add } = await fixture(t);
+test('cards preserve local URLs, empty strings, video preview and fallback rules', async () => {
+  const { api, add } = await fixture();
   add('local', [
     {
       type: 'video',
@@ -130,27 +137,28 @@ test('cards preserve local URLs, empty strings, video preview and fallback rules
   assert.deepEqual(api.listPostCards(), originalCards(api.listPosts()));
 });
 
-test('部署环境给热链头像加 base 前缀，本地路径头像不受影响', async (t) => {
+test('部署环境给热链头像加 base 前缀，本地路径头像不受影响', async () => {
   // 触发 toPost 的部署分支：VERCEL=1 让本地探测短路，MEDIA_BASE 非空才会暴露拼接
-  const previous = { VERCEL: process.env.VERCEL, MEDIA: process.env.NEXT_PUBLIC_MEDIA_BASE_URL };
+  const previous = { VERCEL: process.env.VERCEL, MEDIA: process.env.VITE_MEDIA_BASE_URL };
   process.env.VERCEL = '1';
-  process.env.NEXT_PUBLIC_MEDIA_BASE_URL = 'https://media.example.test';
-  t.after(() => {
+  process.env.VITE_MEDIA_BASE_URL = 'https://media.example.test';
+  onCleanup(() => {
     if (previous.VERCEL === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = previous.VERCEL;
-    if (previous.MEDIA === undefined) delete process.env.NEXT_PUBLIC_MEDIA_BASE_URL;
-    else process.env.NEXT_PUBLIC_MEDIA_BASE_URL = previous.MEDIA;
+    if (previous.MEDIA === undefined) delete process.env.VITE_MEDIA_BASE_URL;
+    else process.env.VITE_MEDIA_BASE_URL = previous.MEDIA;
   });
 
   const root = await mkdtemp(path.join(os.tmpdir(), 'inspora-avatar-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  onCleanup(() => rm(root, { recursive: true, force: true }));
   const pkg = path.join(root, 'packages/inspora');
   await mkdir(path.join(pkg, 'src'), { recursive: true });
   await copyFile(new URL('./index.ts', import.meta.url), path.join(pkg, 'src/index.ts'));
   await mkdir(path.join(root, 'apps/web/public/inspora/avatars'), { recursive: true });
+  await writeFile(path.join(root, 'apps/web/public/icon.png'), '');
   await writeFile(path.join(root, 'apps/web/public/inspora/avatars/local.webp'), 'fixture');
   const { db } = openDatabase(path.join(pkg, 'inspora.db'));
-  t.after(() => db.close());
+  onCleanup(() => db.close());
   const insert = db.prepare(`INSERT INTO posts
     (id, slug, title, creator_name, creator_avatar, created_at, synced_at, source, tweet_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -168,28 +176,28 @@ test('部署环境给热链头像加 base 前缀，本地路径头像不受影�
   );
 });
 
-test('cards never parse secondary media', async (t) => {
-  const { api, add } = await fixture(t);
+test('cards never parse secondary media', async () => {
+  const { api, add } = await fixture();
   add('post', [{}, { type: 'video', raw: 'secondary-media-must-not-be-parsed' }]);
   const expected = originalCards(api.listPosts());
   const parse = JSON.parse;
   const parsed = [];
-  const mock = t.mock.method(JSON, 'parse', (value, ...args) => {
+  const parseSpy = spyOn(JSON, 'parse').mockImplementation((value, ...args) => {
     parsed.push(value);
     return parse(value, ...args);
   });
   try {
     assert.deepEqual(api.listPostCards(), expected);
   } finally {
-    mock.mock.restore();
+    parseSpy.mockRestore();
   }
   // 在 mock 外断言：生产 try/catch 会吞掉 mock 内抛出的断言错误
   assert.ok(!parsed.includes('secondary-media-must-not-be-parsed'));
 });
 
-test('all repository cards exactly match the full-post projection', async (t) => {
+test('all repository cards exactly match the full-post projection', async () => {
   const api = await import('./index.ts');
   const posts = api.listPosts();
   assert.deepEqual(api.listPostCards(), originalCards(posts));
-  t.diagnostic(`Compared every field of ${posts.length} visible cards against listPosts`);
+  console.log(`Compared every field of ${posts.length} visible cards against listPosts`);
 });

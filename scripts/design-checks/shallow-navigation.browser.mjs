@@ -1,4 +1,4 @@
-import { button as buttons } from './harness.cjs';
+import { button as buttons } from './harness.mjs';
 // With a compatible production preview tab adapter:
 // const { verifyShallowNavigation } = await import('file:///ABSOLUTE_REPO/scripts/design-checks/shallow-navigation.browser.mjs');
 // await verifyShallowNavigation(tab, await tab.capabilities.get('cdp'), await browser.capabilities.get('viewport'));

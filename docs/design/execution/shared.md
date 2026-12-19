@@ -21,8 +21,8 @@
 ## 验证证据
 
 - 全部5个TS/TSX拥有文件 eslint通过，最终 `pnpm --filter @personal-design/web typecheck` 通过（2026-09-05）。
-- `scripts/design-checks/shared-autoplay.cjs` 用真实TypeScript源转译、模拟DOM事件测试：25%阈值、隐藏/恢复、动态减少动效、卸载清理及异步play竞态，全部通过。
-- `scripts/design-checks/shared-browser.cjs` 在真实 Chromium、390×844、`http://localhost:3000` 通过：灵感分类无效URL归一且保留查询；灯箱打开焦点、Tab双向循环、Esc回焦、滚动锁恢复、左右切换、关闭中翻页打断；拦截图片请求后的错误和重试操作；404真实链接；JSON Enter展开、内容方向键不导航、Esc回焦。
+- `scripts/design-checks/shared-autoplay.mjs` 用真实TypeScript源转译、模拟DOM事件测试：25%阈值、隐藏/恢复、动态减少动效、卸载清理及异步play竞态，全部通过。
+- `scripts/design-checks/shared-browser.mjs` 在真实 Chromium、390×844、`http://localhost:3000` 通过：灵感分类无效URL归一且保留查询；灯箱打开焦点、Tab双向循环、Esc回焦、滚动锁恢复、左右切换、关闭中翻页打断；拦截图片请求后的错误和重试操作；404真实链接；JSON Enter展开、内容方向键不导航、Esc回焦。
 - 独立 Chromium 验证通过：reduced-motion 下合成触控 pointer swipe 翻页、Esc即刻关闭并恢复滚动。
 - 独立 Chromium 拦截图片并延迟14秒验证通过：先显示加载，12秒后出现超时说明和重试入口。
 - 主任务负责双主题、320/390/1024/1440尺寸视觉截图。触控验证为浏览器合成pointer事件，未在物理触摸设备测量手势体验。
@@ -44,8 +44,8 @@
 先运行 `pnpm dev:direct`（或使用已有预览），再运行：
 
 ```sh
-node scripts/design-checks/shared-autoplay.cjs
-node scripts/design-checks/shared-browser.cjs
+node scripts/design-checks/shared-autoplay.mjs
+node scripts/design-checks/shared-browser.mjs
 ```
 
 浏览器脚本使用根依赖 `playwright`；可通过 `DESIGN_BASE_URL` 指定预览地址，默认 `http://localhost:3000`。脚本输出 PASS/断言失败作为证据，不生成截图或修改数据。

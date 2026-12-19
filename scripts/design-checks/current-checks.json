@@ -203,13 +203,13 @@
     },
     {
       "id": "playwright-shared-browser",
-      "file": "scripts/design-checks/shared-browser.cjs",
+      "file": "scripts/design-checks/shared-browser.mjs",
       "exports": [],
       "regression": 10
     },
     {
       "id": "playwright-shared-autoplay",
-      "file": "scripts/design-checks/shared-autoplay.cjs",
+      "file": "scripts/design-checks/shared-autoplay.mjs",
       "exports": [],
       "regression": 11
     },

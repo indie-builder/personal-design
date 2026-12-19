@@ -111,7 +111,9 @@ const program = Effect.gen(function* () {
   const total = yield* database(() =>
     db.prepare('SELECT source, COUNT(*) AS c FROM posts GROUP BY source').all(),
   );
-  const totalMedia = yield* database(() => db.prepare('SELECT COUNT(*) AS c FROM media').get()!.c);
+  const totalMedia = yield* database(
+    () => db.query<{ c: number }, []>('SELECT COUNT(*) AS c FROM media').get()!.c,
+  );
   console.log(`\n完成。posts=${JSON.stringify(total)} media=${totalMedia}`);
   if (failed.length > 0) {
     return yield* Effect.fail(

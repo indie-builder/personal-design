@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { baseUrl, withBrowser, writeEvidence, settle } from './harness.cjs';
+import { baseUrl, withBrowser, writeEvidence, settle } from './harness.mjs';
 
 // 首页行为回归：对齐 docs/design/README.md 首页契约（时间轴溢出翻页、方向键一步一列、
 // 拖动、减少动态效果即时到位、窄屏无横向溢出；封面失败仅做无页面错误冒烟）。

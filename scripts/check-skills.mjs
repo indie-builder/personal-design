@@ -242,7 +242,7 @@ export function checkSkills(root = repositoryRoot) {
 }
 
 const usage = [
-  'Usage: node scripts/check-skills.mjs [--root <directory>] [--list]',
+  'Usage: bun scripts/check-skills.mjs [--root <directory>] [--list]',
   'Read-only offline inventory check; --list groups installed names by locked source and local policy.',
   'No network access, upstream freshness verification, writes, or deletions.',
 ].join('\n');

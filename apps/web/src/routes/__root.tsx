@@ -56,7 +56,6 @@ function RootDocument() {
     // suppressHydrationWarning：THEME_INIT 在水合前改写 dataset.theme，属预期差异
     <html lang="zh-CN" suppressHydrationWarning>
       {/* TanStack Start 要求根文档显式提供 head，HeadContent 渲染路由 head 声明 */}
-      {/* eslint-disable-next-line @next/next/no-head-element -- 框架要求的显式 head */}
       <head>
         <HeadContent />
       </head>

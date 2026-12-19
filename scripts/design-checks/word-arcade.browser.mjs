@@ -1,4 +1,4 @@
-import { button as buttons, cdpEvaluate } from './harness.cjs';
+import { button as buttons, cdpEvaluate } from './harness.mjs';
 import { verifyWordArcadeMotion } from './word-arcade-motion.browser.mjs';
 import {
   activeTargetCenter,

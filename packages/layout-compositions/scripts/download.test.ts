@@ -3,7 +3,7 @@ import { createServer, type RequestListener } from 'node:http';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { Effect, Schedule } from 'effect';
 import { downloadTarball, DownloadError } from './download.ts';
 

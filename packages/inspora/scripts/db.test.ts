@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { openDatabase, withTransaction, database, databaseError, DatabaseError } from './db.ts';
 import { Effect } from 'effect';
 
@@ -9,7 +9,6 @@ function insertPost(db: ReturnType<typeof openDatabase>['db'], id: string) {
   ).run(id, `slug-${id}`);
 }
 
-// node:sqlite 返回 null 原型对象，直接 deepEqual 字面量会因原型不等失败，取值比较。
 function postCount(db: ReturnType<typeof openDatabase>['db']) {
   return (db.prepare('SELECT COUNT(*) AS c FROM posts').get() as { c: number }).c;
 }

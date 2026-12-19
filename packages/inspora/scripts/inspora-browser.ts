@@ -283,9 +283,9 @@ export function syncInsporaPosts(
       const knownIds = new Set(
         yield* database(() =>
           db
-            .prepare("SELECT id FROM posts WHERE source = 'inspora'")
+            .query<{ id: string }, []>("SELECT id FROM posts WHERE source = 'inspora'")
             .all()
-            .map((row) => row.id as string),
+            .map((row) => row.id),
         ),
       );
       const feed = yield* collectFeed(
@@ -357,9 +357,13 @@ export function syncInsporaPosts(
       const idBySlug = new Map<string, string>();
       {
         const rows = yield* database(() =>
-          db.prepare("SELECT id, slug FROM posts WHERE source = 'inspora'").all(),
+          db
+            .query<{ id: string; slug: string }, []>(
+              "SELECT id, slug FROM posts WHERE source = 'inspora'",
+            )
+            .all(),
         );
-        for (const r of rows) idBySlug.set(r.slug as string, r.id as string);
+        for (const r of rows) idBySlug.set(r.slug, r.id);
       }
       let enriched = 0;
       for (const { slug } of toEnrich) {

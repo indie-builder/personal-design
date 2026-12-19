@@ -50,7 +50,7 @@ pnpm check:chat
 ```sh
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
-import { withBrowser } from './scripts/design-checks/harness.cjs';
+import { withBrowser } from './scripts/design-checks/harness.mjs';
 import { verifyWordArcade } from './scripts/design-checks/word-arcade.browser.mjs';
 await withBrowser(async ({ page, errors }) => {
   await page.goto(`${process.env.DESIGN_BASE_URL}/products/word-arcade`);

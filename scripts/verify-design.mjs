@@ -1,4 +1,4 @@
-import { baseUrl, withBrowser, writeEvidence } from './design-checks/harness.cjs';
+import { baseUrl, withBrowser, writeEvidence } from './design-checks/harness.mjs';
 import assert from 'node:assert/strict';
 
 const base = baseUrl();

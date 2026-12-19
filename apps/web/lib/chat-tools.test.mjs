@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 import { readToolStatus } from './chat-tools.ts';
 
 // Failure modes: split UTF-8/NDJSON, malformed or unrelated lines, repeated starts,

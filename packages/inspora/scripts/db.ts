@@ -4,7 +4,7 @@
  *   多源指向同一原作时读取侧仅显示一份（见 src/index.ts）。
  * - bestx / collectui 的媒体文件不下载（热链公开 CDN），local_* 保持 NULL。
  */
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { Data, Effect } from 'effect';
 
 export type Db = ReturnType<typeof openDatabase>;
@@ -55,9 +55,9 @@ export class DatabaseError extends Data.TaggedError('Database')<{
 }> {}
 
 export function databaseError(cause: unknown): DatabaseError {
-  if (!(cause instanceof Error) || !('errcode' in cause) || typeof cause.errcode !== 'number')
+  if (!(cause instanceof Error) || !('errno' in cause) || typeof cause.errno !== 'number')
     throw cause;
-  const base = cause.errcode & 0xff;
+  const base = cause.errno & 0xff;
   // SQLITE_ERROR, INTERNAL, MISUSE, and RANGE identify defects in our fixed SQL or its bindings.
   if (![3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 19, 23, 26].includes(base)) throw cause;
   return new DatabaseError({ message: cause.message, cause });
@@ -71,9 +71,9 @@ export const database = <A>(run: () => A) =>
 
 /**
  * 唯一的事务边界：此前 BEGIN/COMMIT/ROLLBACK 三连在三个文件各写一份。
- * body 内允许 await（node:sqlite 同步执行，事务跨 await 与迁移前行为一致）。
+ * body 内允许 await（bun:sqlite 同步执行，事务跨 await 与迁移前行为一致）。
  */
-export async function withTransaction<A>(db: DatabaseSync, body: () => A | Promise<A>): Promise<A> {
+export async function withTransaction<A>(db: Database, body: () => A | Promise<A>): Promise<A> {
   db.exec('BEGIN');
   try {
     const result = await body();
@@ -86,7 +86,7 @@ export async function withTransaction<A>(db: DatabaseSync, body: () => A | Promi
 }
 
 export function openDatabase(dbPath: string) {
-  const db = new DatabaseSync(dbPath);
+  const db = new Database(dbPath, { strict: true });
   db.exec(`
     CREATE TABLE IF NOT EXISTS posts (
       id TEXT PRIMARY KEY,
@@ -144,7 +144,9 @@ export function openDatabase(dbPath: string) {
 
   const upsert = <Record>(
     sql: string,
-    normalize: (record: Record) => { [key: string]: SQLInputValue | undefined },
+    normalize: (record: Record) => {
+      [key: string]: Exclude<SQLQueryBindings, { [key: string]: unknown }> | undefined;
+    },
   ) => {
     const statement = db.prepare(sql);
     const keys = [...sql.matchAll(/\$(\w+)/g)].map((match) => match[1]!);
