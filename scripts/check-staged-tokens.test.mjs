@@ -73,6 +73,7 @@ test('exempts repository lockfiles, codegen, imported content and binary blobs',
   const f = fixture(t);
   f.write('.gitattributes', readFileSync(attributes));
   for (const file of [
+    'bun.lock',
     'pnpm-lock.yaml',
     'apps/web/src/routeTree.gen.ts',
     'src/client.generated.ts',

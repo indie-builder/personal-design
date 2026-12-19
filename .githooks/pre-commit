@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node scripts/check-staged-tokens.mjs
+exec bun scripts/check-staged-tokens.mjs

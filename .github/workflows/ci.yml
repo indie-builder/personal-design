@@ -11,43 +11,35 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Enable corepack (pnpm 版本由 packageManager 字段锁定)
-        run: corepack enable
-
-      - uses: actions/setup-node@v7.1.0
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          check-latest: true
-          cache: pnpm
+          bun-version: 1.5.0
 
       - name: Install
-        run: pnpm install --frozen-lockfile
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+        run: bun install --frozen-lockfile
 
       - name: Agent environment contracts
-        run: pnpm check:navigation && pnpm check:skills && pnpm check:design
+        run: bun run check:navigation && bun run check:skills && bun run check:design
 
       - name: Typecheck
-        run: pnpm -r typecheck
+        run: bun run typecheck
 
       - name: Lint
-        run: pnpm lint
+        run: bun run lint
 
       - name: Format check
-        run: pnpm format:check
+        run: bun run format:check
 
       - name: Unit tests
-        run: pnpm test
+        run: bun run test
 
       - name: Build
-        run: pnpm build
+        run: bun run build
 
       - name: Isolated chat acceptance
         run: |
-          npm install --global portless@0.15.8
-          pnpm exec playwright install --with-deps chromium
-          pnpm check:chat
+          bunx playwright install --with-deps chromium
+          bun run check:chat
 
       - name: Chat acceptance evidence
         if: always()

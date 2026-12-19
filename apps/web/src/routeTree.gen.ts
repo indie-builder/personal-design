@@ -17,6 +17,7 @@ import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
 import { Route as ApiPortfolioRouteImport } from './routes/api/portfolio'
 import { Route as ProductsAiChatRouteImport } from './routes/products/ai-chat'
 import { Route as ProductsAiCodingDictionaryRouteImport } from './routes/products/ai-coding-dictionary'
+import { Route as ProductsBuilderPassportRouteImport } from './routes/products/builder-passport'
 import { Route as ProductsDesignEngineerToolsRouteImport } from './routes/products/design-engineer-tools'
 import { Route as ProductsLayoutCompositionsRouteImport } from './routes/products/layout-compositions'
 import { Route as ProductsPersonalSitesRouteImport } from './routes/products/personal-sites'
@@ -67,6 +68,11 @@ const ProductsAiCodingDictionaryRoute =
     path: '/products/ai-coding-dictionary',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ProductsBuilderPassportRoute = ProductsBuilderPassportRouteImport.update({
+  id: '/products/builder-passport',
+  path: '/products/builder-passport',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductsDesignEngineerToolsRoute =
   ProductsDesignEngineerToolsRouteImport.update({
     id: '/products/design-engineer-tools',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/api/portfolio': typeof ApiPortfolioRouteWithChildren
   '/products/ai-chat': typeof ProductsAiChatRoute
   '/products/ai-coding-dictionary': typeof ProductsAiCodingDictionaryRoute
+  '/products/builder-passport': typeof ProductsBuilderPassportRoute
   '/products/design-engineer-tools': typeof ProductsDesignEngineerToolsRoute
   '/products/layout-compositions': typeof ProductsLayoutCompositionsRoute
   '/products/personal-sites': typeof ProductsPersonalSitesRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/api/portfolio': typeof ApiPortfolioRouteWithChildren
   '/products/ai-chat': typeof ProductsAiChatRoute
   '/products/ai-coding-dictionary': typeof ProductsAiCodingDictionaryRoute
+  '/products/builder-passport': typeof ProductsBuilderPassportRoute
   '/products/design-engineer-tools': typeof ProductsDesignEngineerToolsRoute
   '/products/layout-compositions': typeof ProductsLayoutCompositionsRoute
   '/products/personal-sites': typeof ProductsPersonalSitesRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/api/portfolio': typeof ApiPortfolioRouteWithChildren
   '/products/ai-chat': typeof ProductsAiChatRoute
   '/products/ai-coding-dictionary': typeof ProductsAiCodingDictionaryRoute
+  '/products/builder-passport': typeof ProductsBuilderPassportRoute
   '/products/design-engineer-tools': typeof ProductsDesignEngineerToolsRoute
   '/products/layout-compositions': typeof ProductsLayoutCompositionsRoute
   '/products/personal-sites': typeof ProductsPersonalSitesRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/api/portfolio'
     | '/products/ai-chat'
     | '/products/ai-coding-dictionary'
+    | '/products/builder-passport'
     | '/products/design-engineer-tools'
     | '/products/layout-compositions'
     | '/products/personal-sites'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/api/portfolio'
     | '/products/ai-chat'
     | '/products/ai-coding-dictionary'
+    | '/products/builder-passport'
     | '/products/design-engineer-tools'
     | '/products/layout-compositions'
     | '/products/personal-sites'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/api/portfolio'
     | '/products/ai-chat'
     | '/products/ai-coding-dictionary'
+    | '/products/builder-passport'
     | '/products/design-engineer-tools'
     | '/products/layout-compositions'
     | '/products/personal-sites'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   ApiPortfolioRoute: typeof ApiPortfolioRouteWithChildren
   ProductsAiChatRoute: typeof ProductsAiChatRoute
   ProductsAiCodingDictionaryRoute: typeof ProductsAiCodingDictionaryRoute
+  ProductsBuilderPassportRoute: typeof ProductsBuilderPassportRoute
   ProductsDesignEngineerToolsRoute: typeof ProductsDesignEngineerToolsRoute
   ProductsLayoutCompositionsRoute: typeof ProductsLayoutCompositionsRoute
   ProductsPersonalSitesRoute: typeof ProductsPersonalSitesRoute
@@ -296,6 +309,13 @@ declare module '@tanstack/react-router' {
       path: '/products/ai-coding-dictionary'
       fullPath: '/products/ai-coding-dictionary'
       preLoaderRoute: typeof ProductsAiCodingDictionaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/products/builder-passport': {
+      id: '/products/builder-passport'
+      path: '/products/builder-passport'
+      fullPath: '/products/builder-passport'
+      preLoaderRoute: typeof ProductsBuilderPassportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products/design-engineer-tools': {
@@ -378,6 +398,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPortfolioRoute: ApiPortfolioRouteWithChildren,
   ProductsAiChatRoute: ProductsAiChatRoute,
   ProductsAiCodingDictionaryRoute: ProductsAiCodingDictionaryRoute,
+  ProductsBuilderPassportRoute: ProductsBuilderPassportRoute,
   ProductsDesignEngineerToolsRoute: ProductsDesignEngineerToolsRoute,
   ProductsLayoutCompositionsRoute: ProductsLayoutCompositionsRoute,
   ProductsPersonalSitesRoute: ProductsPersonalSitesRoute,

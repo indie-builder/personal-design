@@ -104,6 +104,13 @@ export default defineConfig({
             'Content-Security-Policy': "frame-ancestors 'self'",
           },
         },
+        // 工程护照的静态运行资源允许被站点自身 iframe 引用
+        '/builder-passport/**': {
+          headers: {
+            'X-Frame-Options': 'SAMEORIGIN',
+            'Content-Security-Policy': "frame-ancestors 'self'",
+          },
+        },
       },
       // pi-coding-agent 运行时会 createRequire 解析 quickjs-wasm 等资产且自带依赖树，
       // 保持 server 外置（对应 next.config 的 serverExternalPackages），由 nf3 追踪进产物。

@@ -1,16 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { registerHooks } from 'node:module';
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('@/lib/'))
-      return nextResolve(
-        new URL(`./${specifier.slice('@/lib/'.length)}.ts`, import.meta.url).href,
-        context,
-      );
-    return nextResolve(specifier, context);
-  },
-});
 const { filterMuseItems, musePage, museMatches, museItems } = await import('./muse-catalog.ts');
 const { museKeywords, museMediaOf, museBrowseEntries } = await import('./muse-detail.ts');
 const { listPostRefs } = await import('@personal-design/inspora');

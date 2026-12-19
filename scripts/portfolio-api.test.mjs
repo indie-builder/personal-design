@@ -31,6 +31,7 @@ test('portfolio is complete and public', async () => {
     'ai-coding-dictionary',
     'ai-chat',
     'word-arcade',
+    'builder-passport',
   ]);
   publicOnly(result);
 });

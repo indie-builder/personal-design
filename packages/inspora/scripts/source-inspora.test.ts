@@ -59,7 +59,16 @@ export const chromium = { launch: async () => {
     body: feed([{ id: '中文', slug: '中文', title: '中文', createdAt: '2026' }]),
   });
   const unicodeCode = `const data = Buffer.from(${JSON.stringify('SYNC_RESULT:' + unicodeResponse)}); const index = data.indexOf(Buffer.from('中')); process.stdout.write(data.subarray(0, index + 1)); setTimeout(() => process.stdout.end(data.subarray(index + 1)), 10);`;
-  const childProcess = `export const spawn = (_, args, options) => {
+  const downloads = `import {Effect, Schedule} from ${JSON.stringify(effect)};
+export const defaultRetrySchedule = Schedule.exponential(1, 1).pipe(Schedule.upTo({times: 2}));
+export const extOf = (url) => { new URL(url); return '.jpg'; };
+export const download = () => { console.log('DOWNLOADED'); return Effect.succeed('downloaded'); };`;
+  const probe = `import {plugin} from 'bun';
+import {mock} from 'bun:test';
+import * as realCp from 'node:child_process';
+globalThis.realSpawn = realCp.spawn;
+const downloadPath = ${JSON.stringify(path.join(scripts, 'download.ts'))};
+const spawnMock = (_, args, options) => {
   const cleanup = args[1].includes('completeTaskSpace');
   const fixture = ${JSON.stringify(mode)};
   const code = cleanup ? "console.log('CLEANUP'); process.exitCode = 1;" : fixture === 'control' ? "process.exitCode = 1;" : fixture === 'utf8' ? ${JSON.stringify(unicodeCode)} : fixture === 'interrupt' ? "const {spawn} = require('node:child_process'); const child = spawn('/bin/sleep', ['30'], {stdio:'inherit'}); console.log('GRANDPID:' + child.pid);" : ${JSON.stringify("console.log('SYNC_RESULT:' + JSON.stringify({status:503,challenge:null,body:''}));")};
@@ -71,25 +80,21 @@ export const chromium = { launch: async () => {
   });
   child.once('close', () => { if (!cleanup) console.log('REQUEST_CLOSED'); });
   return child;
-};`;
-  const downloads = `import {Effect, Schedule} from ${JSON.stringify(effect)};
-export const defaultRetrySchedule = Schedule.exponential(1, 1).pipe(Schedule.upTo({times: 2}));
-export const extOf = (url) => { new URL(url); return '.jpg'; };
-export const download = () => { console.log('DOWNLOADED'); return Effect.succeed('downloaded'); };`;
-  const probe = `import {registerHooks} from 'node:module';
-import {spawn} from 'node:child_process';
-globalThis.realSpawn = spawn;
-registerHooks({
-resolve(specifier, context, next) {
-  if (specifier === 'node:child_process' && context.parentURL === ${JSON.stringify(new URL('./source-inspora.ts', import.meta.url).href)}) return {url: 'fixture:child-process',shortCircuit:true};
-  return next(specifier,context);
-},
-load(url, context, next) {
-  if (url.includes('/playwright/') && url.endsWith('index.mjs')) return {format:'module',source:${JSON.stringify(playwright)},shortCircuit:true};
-  if (url === 'fixture:child-process') return {format:'module',source:${JSON.stringify(childProcess)},shortCircuit:true};
-  if (url === ${JSON.stringify(new URL('./download.ts', import.meta.url).href)}) return {format:'module',source:${JSON.stringify(downloads)},shortCircuit:true};
-  return next(url,context);
-}});
+};
+mock.module('node:child_process', () => ({ ...realCp, spawn: spawnMock }));
+plugin({
+  name: 'source-inspora-probe',
+  setup(build) {
+    build.onLoad({ filter: /playwright.*index\\.mjs$/ }, () => ({
+      contents: ${JSON.stringify(playwright)},
+      loader: 'js',
+    }));
+    build.onLoad({ filter: /packages\\/inspora\\/scripts\\/download\\.ts$/ }, ({ path }) => {
+      if (path === downloadPath) return { contents: ${JSON.stringify(downloads)}, loader: 'ts' };
+      return undefined;
+    });
+  },
+});
 const {Effect} = await import(${JSON.stringify(effect)});
 const {openDatabase} = await import(${JSON.stringify(new URL('./db.ts', import.meta.url).href)});
 const {syncInspora} = await import(${JSON.stringify(new URL('./source-inspora.ts', import.meta.url).href)});

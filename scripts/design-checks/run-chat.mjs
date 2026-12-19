@@ -26,6 +26,7 @@ export function chatEnvironment(inherited, { stateDir, proxyPort, browser = fals
     PORTLESS_LAN: '0',
     PORTLESS_SYNC_HOSTS: '0',
     PORTLESS_WILDCARD: '0',
+    PORTLESS_UNPRIVILEGED: '1',
     PORTLESS: '1',
     PORTLESS_APP_PORT: '',
     PORTLESS_TAILSCALE: '0',
@@ -49,7 +50,7 @@ export async function requireBuild(repository = root) {
   try {
     await access(join(repository, 'apps/web/.output/server/index.mjs'));
   } catch {
-    throw new Error('缺少生产构建，请先从根目录运行 pnpm build。');
+    throw new Error('缺少生产构建，请先从根目录运行 bun run build。');
   }
 }
 
@@ -131,7 +132,8 @@ export async function stopProcess(child, { graceMs = 6000 } = {}) {
             .filter(([id]) => Number(id) === group);
           if (rows.every(([, state]) => state.startsWith('Z'))) return false;
         }
-        if (error.code !== 'ESRCH') throw new Error(`进程组 ${group} ${name}: ${error.message}`);
+        if (error.code !== 'ESRCH')
+          throw new Error(`进程组 ${group} ${name}: ${error.message}`, { cause: error });
         return false;
       }
     };
@@ -166,7 +168,7 @@ export async function waitForExit(
   } catch (error) {
     if (error.name !== 'AbortError') throw error;
     await stopProcess(child, { graceMs });
-    throw new Error(`${label} 超时（${timeoutMs}ms）。`);
+    throw new Error(`${label} 超时（${timeoutMs}ms）。`, { cause: error });
   }
 }
 
@@ -183,7 +185,9 @@ async function freePort(preferred = 0) {
   } catch (error) {
     server.close();
     if (preferred && error.code === 'EADDRINUSE')
-      throw new Error(`测试端口 ${preferred} 已被占用；保留现有服务，请先停止占用它的测试夹具。`);
+      throw new Error(`测试端口 ${preferred} 已被占用；保留现有服务，请先停止占用它的测试夹具。`, {
+        cause: error,
+      });
     throw error;
   }
 }
@@ -287,8 +291,8 @@ export async function runChat({ httpOnly = false } = {}) {
   process.on('SIGTERM', interrupt);
   const checks = [];
   try {
-    // Fail early on broken pnpm shims rather than misdiagnosing source checks.
-    await command('pnpm', ['--version'], 'pnpm-version');
+    // Fail early on broken bun shims rather than misdiagnosing source checks.
+    await command('bun', ['--version'], 'bun-version');
     await command('portless', ['--version'], 'portless-version');
     const proxy = await start(
       'portless',
@@ -304,7 +308,7 @@ export async function runChat({ httpOnly = false } = {}) {
     );
     await waitForReady(() => listening(3907), { alive: fixture.alive });
     const preview = async (name) => {
-      const service = await start('pnpm', ['start'], name);
+      const service = await start('bun', ['run', 'start'], name);
       let appPort;
       await waitForReady(
         async () => {
@@ -387,7 +391,7 @@ export async function runChat({ httpOnly = false } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.some((arg) => arg !== '--http')) {
-    console.error('用法：pnpm check:chat [--http]；先执行 pnpm build。');
+    console.error('用法：bun run check:chat [--http]；先执行 bun run build。');
     process.exitCode = 1;
   } else {
     try {

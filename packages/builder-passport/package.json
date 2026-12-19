@@ -1,0 +1,16 @@
+{
+  "name": "@personal-design/builder-passport",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "sync": "bun scripts/sync.ts",
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2"
+  }
+}

@@ -1,32 +1,32 @@
 {
-  "baseURL": "https://personal-design.localhost:1355",
+  "baseURL": "https://personal-design.localhost",
   "checks": {
     "baseline": {
       "scroll": 0,
-      "max": 1792,
+      "max": 2212,
       "column": 420
     },
     "nextStep": 420,
     "end": {
-      "scroll": 1792,
-      "max": 1792,
+      "scroll": 2212,
+      "max": 2212,
       "column": 420
     },
-    "arrowBack": 1372,
+    "arrowBack": 1792,
     "drag": {
       "offset": 200,
       "pathname": "/"
     },
     "reduced": {
       "scroll": 420,
-      "max": 1792,
+      "max": 2212,
       "column": 420
     },
     "mobile": {
       "width": 390,
       "scroll": 390
     },
-    "imageAborts": 5
+    "imageAborts": 6
   },
   "pageErrors": [],
   "passed": true

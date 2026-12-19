@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { mkdtemp, mkdir, copyFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { registerHooks } from 'node:module';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { mock } from 'bun:test';
+import { plugin } from 'bun';
 import { openDatabase } from '../scripts/db.ts';
 
 test('三源相同原作只显示一份，详情、导航、分类计数一致；同源重复也只显示一份', async (t) => {
@@ -54,20 +55,17 @@ test('三源相同原作只显示一份，详情、导航、分类计数一致�
     api.listPostRefs().map((p) => p.slug),
     posts.map((p) => p.slug),
   );
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      if (specifier === '@personal-design/inspora')
-        return nextResolve(pathToFileURL(path.join(root, 'src/index.ts')).href, context);
-      if (specifier.startsWith('@/lib/'))
-        return nextResolve(
-          new URL(`../../../apps/web/lib/${specifier.slice('@/lib/'.length)}.ts`, import.meta.url)
-            .href,
-          context,
-        );
-      return nextResolve(specifier, context);
+  mock.module('@personal-design/inspora', () => api);
+  plugin({
+    name: 'dedup-web-lib-alias',
+    setup(build) {
+      build.onResolve({ filter: /^@\/lib\// }, (args) => ({
+        path: fileURLToPath(
+          new URL(`../../../apps/web/lib/${args.path.slice('@/lib/'.length)}.ts`, import.meta.url),
+        ),
+      }));
     },
   });
-  t.after(() => hooks.deregister());
   const { museItems, museTabs } = await import('../../../apps/web/lib/muse-catalog.ts');
   assert.equal(museItems.length, posts.length, '缺少媒体仍保留作品与分类计数');
   assert.deepEqual(

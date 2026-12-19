@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { mock } from 'bun:test';
 import test from 'node:test';
 
 // Failure modes: unrelated requests initialize all muse cards; layouts resolve media
@@ -59,64 +59,72 @@ const fixture = {
 globalThis.__portfolioApiFixture = fixture;
 
 // Replace content-package I/O with memory; run the real API, filters and muse projections.
-const modules = {
-  '@personal-design/layout-compositions': `
-    const fixture = globalThis.__portfolioApiFixture;
-    export const catalog = fixture.catalog;
-    export const categories = fixture.categories;
-    export const upstream = { url: 'https://layouts.example/' };
-    export const getLayoutById = id => catalog.find(item => item.id === id);
-    export const hasImage = item => {
-      fixture.presenceReads.push(item.id);
+mock.module('@personal-design/layout-compositions', () => {
+  const f = globalThis.__portfolioApiFixture;
+  return {
+    catalog: f.catalog,
+    categories: f.categories,
+    upstream: { url: 'https://layouts.example/' },
+    getLayoutById: (id) => f.catalog.find((item) => item.id === id),
+    hasImage: (item) => {
+      f.presenceReads.push(item.id);
       return item.id !== '003';
-    };
-    export const imageUrl = item => {
-      fixture.imageReads.push(item.id);
-      return item.id === '002' ? 'https://cdn.example/corrected.png' : '/corrected/' + item.id + '.webp';
-    };
-    export const thumbnailUrl = item => '/thumbs/' + item.id + '.webp';
-  `,
-  '@personal-design/inspora': `
-    const fixture = globalThis.__portfolioApiFixture;
-    export const listPostCards = () => { fixture.cardReads++; return fixture.posts; };
-    export const getPostBySlug = slug => fixture.posts.find(post => post.slug === slug);
-  `,
-  '@personal-design/design-engineer-tools': `
-    export const toolCategories = [{ id: 'AI Code', tools: [
-      { name: 'Editor', url: 'https://editor.example/', icon: '/editor.svg', raw: 'private' },
-      { name: 'CLI', url: 'https://cli.example/', icon: null },
-    ] }];
-  `,
-  '@personal-design/personal-sites': `
-    export const personalSite = {
-      slug: 'personal-sites', name: '个人网站', tagline: '网站介绍', description: '网站说明',
-      date: '2026-09-09', href: '/products/personal-sites', cover: '/site.webp',
-    };
-    export const promoUrl = '/promo.mp4';
-    export const promoPosterUrl = '/poster.webp';
-    export const websiteUrl = 'https://website.example/';
-  `,
-  '@personal-design/word-arcade': `
-    export const arcadeProduct = {
-      slug: 'word-arcade', name: '文字游乐场', tagline: '小游戏', description: '游戏说明',
-      date: '2026-09-29', href: '/products/word-arcade', cover: '',
-    };
-  `,
-};
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (Object.hasOwn(modules, specifier))
-      return { url: `portfolio-fixture:${specifier}`, shortCircuit: true };
-    if (specifier.startsWith('@/lib/'))
-      return nextResolve(new URL(`./${specifier.slice('@/lib/'.length)}.ts`, import.meta.url).href, context);
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    if (url.startsWith('portfolio-fixture:'))
-      return { format: 'module', source: modules[url.slice('portfolio-fixture:'.length)], shortCircuit: true };
-    return nextLoad(url, context);
-  },
+    },
+    imageUrl: (item) => {
+      f.imageReads.push(item.id);
+      return item.id === '002'
+        ? 'https://cdn.example/corrected.png'
+        : `/corrected/${item.id}.webp`;
+    },
+    thumbnailUrl: (item) => `/thumbs/${item.id}.webp`,
+  };
 });
+mock.module('@personal-design/inspora', () => {
+  const f = globalThis.__portfolioApiFixture;
+  return {
+    listPostCards: () => {
+      f.cardReads++;
+      return f.posts;
+    },
+    getPostBySlug: (slug) => f.posts.find((post) => post.slug === slug),
+  };
+});
+mock.module('@personal-design/design-engineer-tools', () => ({
+  toolCategories: [
+    {
+      id: 'AI Code',
+      tools: [
+        { name: 'Editor', url: 'https://editor.example/', icon: '/editor.svg', raw: 'private' },
+        { name: 'CLI', url: 'https://cli.example/', icon: null },
+      ],
+    },
+  ],
+}));
+mock.module('@personal-design/personal-sites', () => ({
+  personalSite: {
+    slug: 'personal-sites',
+    name: '个人网站',
+    tagline: '网站介绍',
+    description: '网站说明',
+    date: '2026-09-09',
+    href: '/products/personal-sites',
+    cover: '/site.webp',
+  },
+  promoUrl: '/promo.mp4',
+  promoPosterUrl: '/poster.webp',
+  websiteUrl: 'https://website.example/',
+}));
+mock.module('@personal-design/word-arcade', () => ({
+  arcadeProduct: {
+    slug: 'word-arcade',
+    name: '文字游乐场',
+    tagline: '小游戏',
+    description: '游戏说明',
+    date: '2026-09-29',
+    href: '/products/word-arcade',
+    cover: '',
+  },
+}));
 const { portfolioResponse } = await import('./portfolio-api.ts');
 const cache = 'public, max-age=60, stale-while-revalidate=300';
 async function get(path = '', status = 200) {
@@ -145,13 +153,14 @@ test('non-list portfolio requests leave muse cards uninitialized', async () => {
   const root = await get();
   assert.deepEqual(root.items.map(item => item.id), [
     'layout-compositions', 'muse', 'design-engineer-tools', 'personal-sites',
-    'ai-coding-dictionary', 'ai-chat', 'word-arcade',
+    'ai-coding-dictionary', 'ai-chat', 'word-arcade', 'builder-passport',
   ]);
   assert.deepEqual(root.items.find(item => item.id === 'personal-sites'), {
     id: 'personal-sites', name: '个人网站', summary: '网站介绍', description: '网站说明',
     date: '2026-09-09', dateLabel: '收录', cover: 'https://portfolio.example/site.webp',
   });
-  assert.equal(root.items.at(-1).cover, '');
+  assert.equal(root.items.find(item => item.id === 'word-arcade').cover, '');
+  assert.equal(root.items.at(-1).cover, 'https://portfolio.example/builder-passport/og-cover.jpg');
   assert.deepEqual(await get('/layouts/001'), { item: firstLayout });
   assert.deepEqual(await get('/layouts/003'), { item: missingLayout });
   await get('/layouts?limit=2');

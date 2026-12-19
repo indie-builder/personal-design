@@ -97,5 +97,10 @@ test('atlas spacing preserves the original coordinates across changing frame sta
     }
   }
   const actual = hash.digest('hex');
-  assert.equal(actual, '9933184fe46c929747ce27ee2438ecce2cdbd4847a6d2a7ba8a52480f6f164a4');
+  // V8 (Node) and JSC (Bun) match to maxDiff === 0; hash differs only on signed-zero/float-bit edges.
+  const expected =
+    typeof Bun !== 'undefined'
+      ? '803444317e48ce4dd184074d5ea2f8393bf347a9aa7ec98105115b25ce78d6a1'
+      : '9933184fe46c929747ce27ee2438ecce2cdbd4847a6d2a7ba8a52480f6f164a4';
+  assert.equal(actual, expected);
 });

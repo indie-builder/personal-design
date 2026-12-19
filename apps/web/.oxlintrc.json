@@ -17,5 +17,11 @@
     "browser": true,
     "node": true
   },
-  "ignorePatterns": [".next/**", "out/**", "next-env.d.ts", "public/ai-coding-atlas/**"]
+  "ignorePatterns": [
+    ".next/**",
+    "out/**",
+    "next-env.d.ts",
+    "public/ai-coding-atlas/**",
+    "public/builder-passport/**"
+  ]
 }

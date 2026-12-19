@@ -4,6 +4,7 @@
  * 然后在这里注册一条。独立部署的作品直接注册线上地址。
  */
 import { arcadeProduct } from '@personal-design/word-arcade';
+import { builderPassport } from '@personal-design/builder-passport';
 import { personalSite } from '@personal-design/personal-sites';
 import type { SitePath } from './navigation';
 
@@ -30,6 +31,7 @@ type ProductInput = Omit<Product, 'dateLabel'> & { dateLabel?: Product['dateLabe
 // 注册表显式标注：内联字面量 href 不被推断拓宽，逐条参与 routeTree 路径校验
 const registry: ProductInput[] = [
   arcadeProduct,
+  builderPassport,
   personalSite,
   {
     slug: 'layout-compositions',
