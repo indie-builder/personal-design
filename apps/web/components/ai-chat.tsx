@@ -1,3 +1,4 @@
+import '@openuidev/react-ui/layered/styles/index.css';
 import { Img } from './img';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Menu, Plus, X } from 'lucide-react';

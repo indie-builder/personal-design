@@ -84,6 +84,31 @@ export default defineConfig({
       // 会把替身自身的深路径导入一并改写到文件路径下而构建失败；SSR 侧对话内容
       // 只来自客户端存储（新对话为空），代码块不会出现在服务端 HTML，维持原包即可。
       alias: { '@': resolve(import.meta.dirname) },
+      vercel: {
+        functions: {
+          regions: ['sin1'],
+        },
+        config: {
+          version: 3,
+          routes: [
+            // Match local Nitro media-version-headers.ts contract directly at Vercel Edge CDN
+            // (static files bypass __server.func on Vercel). Unversioned URLs remain untouched.
+            // Nitro's VercelBuildConfigV3 omits `has`, though Build Output API v3 supports it.
+            {
+              src: '^/(inspora|layout-compositions|personal-sites)/.+',
+              has: [{ type: 'query', key: 'v', value: '^[a-f0-9]{40}$' }],
+              headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+              continue: true,
+            } as { src: string; headers: Record<string, string>; continue: boolean },
+            // Content-hashed Builder Passport sub-app chunks
+            {
+              src: '^/builder-passport/chunk-[a-z0-9]+\\.(js|css)$',
+              headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+              continue: true,
+            },
+          ],
+        },
+      },
       // 路径型响应头（对静态文件与动态渲染同等生效）；query 条件的媒体 immutable
       // 规则表达不了，由下方 modules 注册的运行时插件处理
       routeRules: {
@@ -109,6 +134,36 @@ export default defineConfig({
           headers: {
             'X-Frame-Options': 'SAMEORIGIN',
             'Content-Security-Policy': "frame-ancestors 'self'",
+          },
+        },
+        '/fonts/**': {
+          headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+        },
+        '/builder-passport/fonts/**': {
+          headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+        },
+        '/ai-coding-atlas/fonts/**': {
+          headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+        },
+        '/ai-coding-atlas/vendor/**': {
+          headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+        },
+        '/design-engineer-tools/**': {
+          headers: {
+            'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+            'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+          },
+        },
+        '/ai-chat/**': {
+          headers: {
+            'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+            'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+          },
+        },
+        '/icon.png': {
+          headers: {
+            'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+            'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
           },
         },
       },

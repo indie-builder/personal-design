@@ -41,6 +41,13 @@ export const museTabs = (() => {
   return tabs;
 })();
 
+const museItemsByCategory = new Map<string, PlateWallItem[]>();
+for (const item of museItems) {
+  const bucket = museItemsByCategory.get(item.category);
+  if (bucket) bucket.push(item);
+  else museItemsByCategory.set(item.category, [item]);
+}
+
 type MuseFilter = { q?: string; category?: string };
 export function museMatches(item: PlateWallItem, { q = '', category }: MuseFilter) {
   return matchesBrowseEntry(
@@ -52,8 +59,12 @@ export function museMatches(item: PlateWallItem, { q = '', category }: MuseFilte
     { q, category: category === '全部' ? undefined : category },
   );
 }
-export const filterMuseItems = (filters: MuseFilter) =>
-  museItems.filter((item) => museMatches(item, filters));
+export const filterMuseItems = ({ q = '', category }: MuseFilter) => {
+  const bucket =
+    !category || category === '全部' ? museItems : (museItemsByCategory.get(category) ?? []);
+  if (!q.trim()) return bucket;
+  return bucket.filter((item) => museMatches(item, { q, category: undefined }));
+};
 
 export function musePage({
   offset = 0,

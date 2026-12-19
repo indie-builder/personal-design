@@ -15,7 +15,13 @@ export const Route = createFileRoute('/products/muse/api/posts')({
         });
         return Response.json(
           { total, items },
-          { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } },
+          {
+            headers: {
+              'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+              'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+              'CDN-Cache-Control': 'public, s-maxage=31536000, stale-while-revalidate=86400',
+            },
+          },
         );
       },
     },
