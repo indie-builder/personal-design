@@ -12,15 +12,10 @@
 
 ## 运行链路
 
-- 后端：`@earendil-works/pi-coding-agent` 1.0.2 的 `AgentSession`，`ModelRuntime` 连接智谱 Coding Plan。
-- 每次请求用 `SessionManager.inMemory()` 恢复已验证的历史与摘要，只将最新用户输入送进 `session.prompt()`；结束或中止即 dispose。没有跨实例全局 Map，适合 Vercel 冷启动。
-- 关闭主机文件／终端工具、扩展、技能及项目上下文发现；只做问答，不开放官方 coding 示例中的主机操作能力。
-- Pi `text_delta` 桥接为 OpenAI NDJSON；前端 `usePiChat` 用官方 `openAIReadableStreamAdapter` 解析。应用不使用 AI SDK；OpenUI 将其声明为仅供 vercelAIAdapter 使用的可选 peer dependency，锁文件已清除未使用的 AI SDK 及专属依赖链。
-- 内置智能体按服务端固定能力表启用工具：`analytics` 使用包内权威提示词（覆盖客户端传入内容）并注册 8 个受控数据工具（[analytics-tools.ts](../../../apps/web/lib/analytics-tools.ts)），经 [analytics-mcp.ts](../../../apps/web/lib/analytics-mcp.ts) 用 `@earendil-works/pi-mcp` 连接远端 MCP Streamable HTTP（Bearer 认证、无状态、每请求新建客户端并在结束时关闭）；工具结果序列化为文本，超过 20000 字符截断并注明数据不完整，单工具 30 秒超时、单次回答 12 次调用上限。`ANALYTICS_MCP_TOKEN` 缺失时工具返回不可用提示由模型转述，请求不失败。
-- 工具执行经 `tool_execution_start/end` 事件以裸 `tool_status` NDJSON 行（与 OpenAI chunk 并列，官方适配器静默跳过）驱动前端查询步骤条；工具执行前与执行期间的文本由服务端缓冲、首个工具开始时丢弃，仅末次工具后的文本进入结构校验；未触发工具的纯文本回答在 prompt 结束时一次性放行。前端收到工具开始即重置本地文本，与服务端对称。问数请求在最后一条用户消息尾部由服务端追加查询提醒（不写入会话历史），抑制长对话中模型凭历史直接作答的倾向。
-- 流式文本首片段立即提交，后续按32ms窗口合并界面更新；完成、错误或停止时补齐尾部内容，卸载取消待执行回调。完整历史的本机写入按500ms窗口合并；结束、停止、页面隐藏或卸载时刷新待保存快照。非生成期的智能体与表单修改即时保存；读取失败不覆盖旧数据，写入失败保留现有错误提示。
+- 后端：直接使用官方 **Vercel AI SDK v7**（`ai` `streamText`、`convertToModelMessages`、`safeValidateUIMessages`、`stepCountIs`）、`@ai-sdk/openai-compatible`（智谱 Coding Plan）与 `@ai-sdk/mcp`（远端 MCP Streamable HTTP），系统提示词在服务端运行时直接调用官方 `@openuidev/react-ui/genui-lib` 的 `openuiLibrary.prompt(openuiPromptOptions)`。
+- 前端：直接使用官方 `@openuidev/react-headless`（`ChatProvider`、`fetchLLM`、`vercelAIAdapter`、`vercelAIMessageFormat`、`useThread`、`useToolActivities`）、`@openuidev/react-ui`（`openuiLibrary`、`ThemeProvider`、`GenUIUserMessage`、`ToolCallEntry`）与 `@openuidev/react-lang`（`Renderer`、`buildMessage`），不编写自定义协议适配封装。
+- 内置智能体 `analytics` 使用包内权威提示词（覆盖客户端传入内容），在 [API 路由](../../../apps/web/src/routes/api/ai-chat.ts) 中直接通过官方 `@ai-sdk/mcp` 的 `createMCPClient` 连接远端 MCP Streamable HTTP（Bearer 认证、无状态、每请求新建客户端并在结束或中止时关闭）并将 `mcpClient.tools()` 交给 `streamText`。`ANALYTICS_MCP_TOKEN` 缺失或连接失败时降级为无工具模式并附带说明，请求不失败。
 - 输入检查角色、字段长度、消息数量、512KB体积及 Origin。上游错误不透出密钥或原始异常。
-- 超过16条或24000字符时，用 Pi `completeSimple` 合并早期摘要，保留最近6条原文。摘要最多1500字，新摘要经 `x-ai-memory` 响应头回传，仅保存到 Conversation.memory。摘要失败不丢弃原始会话。
 
 参考：[OpenUI Pi Harness](https://www.openui.com/docs/agent/agent-runtimes/pi)、[OpenUI headless](https://www.openui.com/docs/api-reference/react-headless)。
 
@@ -58,17 +53,17 @@
 
 ## 配置
 
-本地服务端在 `apps/web/.env.local` 配置 `ZHIPU_API_KEY`。`ZHIPU_MODEL` 默认 `glm-5.3-flash`，`ZHIPU_BASE_URL` 默认 `https://open.bigmodel.cn/api/coding/paas/v4`，默认值以 [pi-chat.ts](../../../apps/web/lib/pi-chat.ts) 为准。密钥仅由服务端读取，本地密钥文件保持 Git 忽略与600权限；部署环境通过服务端环境变量配置。部署与远端变量是否已就绪需单独核验，不由历史记录推定。
+本地服务端在 `apps/web/.env.local` 配置 `ZHIPU_API_KEY`。`ZHIPU_MODEL` 默认 `glm-5.3-flash`，`ZHIPU_BASE_URL` 默认 `https://open.bigmodel.cn/api/coding/paas/v4`，默认值以 [API 路由](../../../apps/web/src/routes/api/ai-chat.ts) 为准。密钥仅由服务端读取，本地密钥文件保持 Git 忽略与600权限；部署环境通过服务端环境变量配置。部署与远端变量是否已就绪需单独核验，不由历史记录推定。
 
-智能问数另需 `ANALYTICS_MCP_URL`（默认远端数据服务地址，以 [analytics-mcp.ts](../../../apps/web/lib/analytics-mcp.ts) 为准）与 `ANALYTICS_MCP_TOKEN`（Bearer 令牌）。令牌仅服务端读取；缺失时智能问数工具返回不可用提示，不影响其他智能体。
+智能问数另需 `ANALYTICS_MCP_URL`（默认远端数据服务地址，以 [API 路由](../../../apps/web/src/routes/api/ai-chat.ts) 为准）与 `ANALYTICS_MCP_TOKEN`（Bearer 令牌）。令牌仅服务端读取；缺失时降级为无工具模式，不影响其他智能体。
 
 ## 实现入口
 
-- 聊天外壳与消息：[ai-chat.tsx](../../../apps/web/components/ai-chat.tsx)、[conversation.tsx](../../../apps/web/components/ai-chat/conversation.tsx)、[ai-chat-ui.tsx](../../../apps/web/components/ai-chat-ui.tsx)。
-- 本机存储：[use-saved-chat.ts](../../../apps/web/components/ai-chat/use-saved-chat.ts) 读取、校验并初始化v2记录，[chat-stream.ts](../../../apps/web/lib/chat-stream.ts) 合并写入与刷新快照。
-- 流式接收：[use-pi-chat.ts](../../../apps/web/lib/use-pi-chat.ts)、[chat-stream.ts](../../../apps/web/lib/chat-stream.ts)；服务端：[API 路由](../../../apps/web/src/routes/api/ai-chat.ts)、[pi-chat.ts](../../../apps/web/lib/pi-chat.ts)。
-- 会话模型与内置案例：[包 API](../../../packages/ai-chat/src/index.ts)；移动组件：[ai-chat-mobile-library.tsx](../../../apps/web/components/ai-chat-mobile-library.tsx)；首页：[ai-chat-preview.tsx](../../../apps/web/components/ai-chat-preview.tsx)。
-- 智能问数工具桥接：[analytics-mcp.ts](../../../apps/web/lib/analytics-mcp.ts)、[analytics-tools.ts](../../../apps/web/lib/analytics-tools.ts)；协议与步骤状态检查：`pnpm check:chat`，准备、结果与覆盖边界见[聊天隔离环境](README.md#聊天隔离环境)。
+- 聊天外壳与消息：[ai-chat.tsx](../../../apps/web/components/ai-chat.tsx)、[conversation.tsx](../../../apps/web/components/ai-chat/conversation.tsx)（直接组合官方 `@openuidev/react-headless`、`@openuidev/react-ui` 与 `@openuidev/react-lang`）。
+- 本机存储：[use-saved-chat.ts](../../../apps/web/components/ai-chat/use-saved-chat.ts) 读取、校验并持久化 v3 记录（AG-UI 消息格式）。
+- 服务端：[API 路由](../../../apps/web/src/routes/api/ai-chat.ts)（官方 Vercel AI SDK v7 `streamText` + `@ai-sdk/openai-compatible` + `@ai-sdk/mcp` + `openuiLibrary.prompt`）。
+- 会话模型与内置案例：[包 API](../../../packages/ai-chat/src/index.ts)；首页：[ai-chat-preview.tsx](../../../apps/web/components/ai-chat-preview.tsx)。
+- 协议与步骤状态检查：`bun run check:chat`，准备、结果与覆盖边界见[聊天隔离环境](README.md#聊天隔离环境)。
 
 ## 阅读、提交与首页预览契约
 

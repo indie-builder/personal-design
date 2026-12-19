@@ -56,9 +56,6 @@ export default defineConfig({
     nitro({
       // nitro 环境构建（server routes/services）会用自身 aliases 覆盖 vite 的 resolve.alias，
       // 这里同步声明 '@' 才能在 server route 里继续用与页面一致的导入写法。
-      // O2 的 react-syntax-highlighter 替身不进 nitro alias：其对象键是前缀匹配，
-      // 会把替身自身的深路径导入一并改写到文件路径下而构建失败；SSR 侧对话内容
-      // 只来自客户端存储（新对话为空），代码块不会出现在服务端 HTML，维持原包即可。
       alias: { '@': resolve(import.meta.dirname) },
       vercel: {
         functions: {
@@ -144,11 +141,8 @@ export default defineConfig({
           },
         },
       },
-      // pi-coding-agent 运行时会 createRequire 解析 quickjs-wasm 等资产且自带依赖树，
-      // 保持 server 外置（对应 next.config 的 serverExternalPackages），由 nf3 追踪进产物。
       // sharp 保持默认外置导入；其 nf3 追踪副本不完整（缺 dist 入口），由
       // serverDataAssets 在构建后删除该副本，运行时沿目录树解析 apps/web 内的完整安装
-      traceDeps: ['@earendil-works/pi-coding-agent', '@earendil-works/pi-ai'],
       modules: [
         {
           name: 'personal-design:media-version-headers',
@@ -169,20 +163,6 @@ export default defineConfig({
   ],
   resolve: {
     tsconfigPaths: true,
-    // O2：react-syntax-highlighter 被 @openuidev/react-ui 以三种形式导入（根入口 +
-    // dist/cjs/styles/prism 的两种写法），regex 精确匹配后指到轻量替身，替换全语言
-    // Prism 构建与全量样式 barrel；字符串键是前缀匹配（会连带改写替身自身的深路径
-    // 导入），必须用 regex。未注册语言按纯文本渲染，见替身内注释。
-    alias: [
-      {
-        find: /^react-syntax-highlighter$/,
-        replacement: resolve(import.meta.dirname, 'lib/syntax-highlighter.light.ts'),
-      },
-      {
-        find: /^react-syntax-highlighter\/dist\/cjs\/styles\/prism(\/index\.js)?$/,
-        replacement: resolve(import.meta.dirname, 'lib/syntax-highlighter.styles.ts'),
-      },
-    ],
   },
   server: {
     // portless 通过 PORT 透传实际端口；host 开放给 .localhost 域名代理

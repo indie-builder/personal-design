@@ -1,11 +1,7 @@
 {
   "passed": true,
   "checks": [
-    "analytics session declares exactly the eight controlled tools, the authoritative prompt replaces the client copy, and the question carries the query reminder",
-    "tool_status lines precede content and pre-tool text is discarded",
-    "degraded data client result reaches the model without failing the request",
-    "analytics answer renders with the current official schema",
-    "three tool rounds keep ordered error statuses before content and discard all between-tool text",
+    "analytics builtin overrides spoofed prompt, passes unconfigured MCP notice, declares zero tools, and renders valid OpenUI",
     "non-analytics agents keep zero tools and their own prompt"
   ]
 }

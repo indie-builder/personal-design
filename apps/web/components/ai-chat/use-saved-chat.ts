@@ -6,9 +6,7 @@ import {
   type SavedChat,
 } from '@personal-design/ai-chat';
 
-import { createChatPersistence } from '@/lib/chat-stream';
-
-const STORAGE_KEY = 'personal-design:ai-chat:v2';
+const STORAGE_KEY = 'personal-design:ai-chat:v3';
 const emptyStore: SavedChat = {
   agents: [...builtinAgents],
   conversations: [],
@@ -30,9 +28,17 @@ export function useSavedChat(
   const [storageError, setStorageError] = useState('');
   const [ready, setReady] = useState(false);
   const onLoadRef = useRef(onLoad);
+  const latestSaved = useRef(saved);
+  const dirty = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   useEffect(() => {
     onLoadRef.current = onLoad;
   }, [onLoad]);
+
+  useEffect(() => {
+    latestSaved.current = saved;
+  }, [saved]);
 
   useEffect(() => {
     let mounted = true;
@@ -55,30 +61,47 @@ export function useSavedChat(
     };
   }, []);
 
-  const persistence = useRef<ReturnType<typeof createChatPersistence> | null>(null);
   useEffect(() => {
     if (!ready || storageError) return;
-    const writer = createChatPersistence(
-      (snapshot) => localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)),
-      () => setStorageError('浏览器存储不可用，本次更新暂未保存，请保留当前页面。'),
-    );
-    persistence.current = writer;
-    const onHidden = () => {
-      if (document.hidden) writer.flush();
+    const flush = () => {
+      clearTimeout(timer.current);
+      timer.current = undefined;
+      if (!dirty.current) return;
+      dirty.current = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(latestSaved.current));
+      } catch {
+        setStorageError('浏览器存储不可用，本次更新暂未保存，请保留当前页面。');
+      }
     };
-    window.addEventListener('pagehide', writer.flush);
+    const onHidden = () => {
+      if (document.hidden) flush();
+    };
+    window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onHidden);
     return () => {
-      window.removeEventListener('pagehide', writer.flush);
+      window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onHidden);
-      writer.flush();
-      persistence.current = null;
+      flush();
     };
   }, [ready, storageError]);
 
   useEffect(() => {
-    persistence.current?.schedule(saved, busy);
-  }, [saved, busy, ready]);
+    if (!ready || storageError) return;
+    dirty.current = true;
+    clearTimeout(timer.current);
+    const delay = busy ? 500 : 120;
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      if (!dirty.current) return;
+      dirty.current = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(latestSaved.current));
+      } catch {
+        setStorageError('浏览器存储不可用，本次更新暂未保存，请保留当前页面。');
+      }
+    }, delay);
+  }, [saved, busy, ready, storageError]);
 
   return { saved, setSaved, storageError };
 }
