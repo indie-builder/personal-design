@@ -18,7 +18,7 @@ import { promoUrl, promoPosterUrl, websiteUrl } from '@personal-design/personal-
 /**
  * /api/portfolio 的读取投影，自 Next catch-all route 原样搬移。
  * 只在服务端路由里被引用（server routes 不进客户端 bundle），inspora/layout-compositions
- * 的 node:sqlite / node:fs 依赖在此安全；客户端依然只经页面 loader 间接取数。
+ * 的 bun:sqlite / node:fs 依赖在此安全；客户端依然只经页面 loader 间接取数。
  * Public read projection only. Never serialize provider records or raw payloads.
  */
 export async function portfolioResponse(request: Request, path: string[]): Promise<Response> {

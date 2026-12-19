@@ -341,7 +341,6 @@ function MediaSlide({
       item.poster &&
       item.poster !== item.src &&
       previewDone !== attempt ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Local thumbnail remains visible while original loads.
         <img ref={previewRef} src={item.poster} alt="" aria-hidden className={styles.preview} />
       ) : null}
       {item.type === 'video' ? (
@@ -360,7 +359,6 @@ function MediaSlide({
           className={styles.media}
         />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- Full-size source preserves original media and intrinsic proportions.
         <img
           ref={imageRef}
           key={attempt}

@@ -9,7 +9,7 @@
 
 ## 工程与命令
 
-- 使用 **Bun 1.5.x workspace**。保留 `node:sqlite` 与 `@types/node` 24.x 以保持 Bun / Vercel 双兼容；`apps/web/vercel.json` 配置 `bunVersion: "1.4.x"`（Nitro 自动生成 `bun1.4.x` 运行时函数）。`apps/web` 是唯一站点（TanStack Start + Tailwind v4），`packages/<product>` 存放内容、类型与同步脚本。
+- 使用 **Bun 1.5.x workspace**。保留 `bun:sqlite` 与 `@types/node` 24.x 以保持 Bun / Vercel 双兼容；`apps/web/vercel.json` 配置 `bunVersion: "1.4.x"`（Nitro 自动生成 `bun1.4.x` 运行时函数）。`apps/web` 是唯一站点（TanStack Start + Tailwind v4），`packages/<product>` 存放内容、类型与同步脚本。
 - 新增产品：内容包 + `apps/web/src/routes/products/<slug>.tsx` + `apps/web/lib/products.ts` 注册。`date` 必填并按升序排列，不新增装饰线路色。仅需独立部署时拆 `apps/<product>`。
 - App 通过包的 `src/index.ts` API 取数与媒体地址，不直接读 DB 或手拼路径。本地媒体由包同步脚本生成到 `apps/web/public/`；远程媒体遵循各包的热链／本地优先策略。
 

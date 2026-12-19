@@ -1,6 +1,6 @@
 // Use a production homepage and a compatible CDP session.
 // These checks only exercise scrolling/rendering; they do not mutate game state.
-import { cdpEvaluate } from './harness.cjs';
+import { cdpEvaluate } from './harness.mjs';
 const evaluate = (cdp, expression) => cdpEvaluate(cdp, expression, { timeoutMs: 10000 });
 export async function verifyTimelineBounds(cdp) {
   const result = await evaluate(

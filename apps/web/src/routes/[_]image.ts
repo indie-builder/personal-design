@@ -30,12 +30,12 @@ const UPSTREAM_HOSTS = [
   'pbs.twimg.com',
 ];
 
-// 媒体迁到对象存储后（NEXT_PUBLIC_MEDIA_BASE_URL）的额外放行域名；vite define 构建期内联
-const MEDIA_BASE_HOST = process.env.NEXT_PUBLIC_MEDIA_BASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_MEDIA_BASE_URL).hostname
+// 媒体迁到对象存储后（VITE_MEDIA_BASE_URL）的额外放行域名；Vite 原生构建期内联
+const MEDIA_BASE_HOST = import.meta.env.VITE_MEDIA_BASE_URL
+  ? new URL(import.meta.env.VITE_MEDIA_BASE_URL).hostname
   : null;
-/** NEXT_PUBLIC_MEDIA_VERSION（next.config 里由 VERCEL_GIT_COMMIT_SHA/MEDIA_VERSION 注入） */
-const MEDIA_VERSION = process.env.NEXT_PUBLIC_MEDIA_VERSION ?? '';
+/** VITE_MEDIA_VERSION（vite.config.ts 中由 VERCEL_GIT_COMMIT_SHA/MEDIA_VERSION 注入） */
+const MEDIA_VERSION = import.meta.env.VITE_MEDIA_VERSION ?? '';
 
 // Vercel：public 整体在 CDN 上，函数文件系统没有本地媒体目录；本地源改走同源回源
 // （静态产物经 CDN 提供），本地 Node 部署仍直接读文件系统

@@ -1,7 +1,7 @@
 // Requires fixture provider :3907 and an isolated preview with test-only credentials.
 import assert from 'node:assert/strict';
 import { chatClient, message, output, reset, requests as fixtureRequests } from './chat-client.mjs';
-import { writeEvidence } from './harness.cjs';
+import { writeEvidence } from './harness.mjs';
 import {createParser} from '../../apps/web/node_modules/@openuidev/lang-core/dist/index.mjs';
 const agent={id:'test',name:'测试助手',prompt:'你是一个团队协作顾问。'};
 const {base,schema,post}=await chatClient(agent);

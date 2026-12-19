@@ -9,7 +9,7 @@ let homeDataCache:
   | { layoutCategories: { name: string; count: number }[]; musePreviews: InsporaPostPreview[] }
   | undefined;
 
-// inspora（node:sqlite）与 layout-compositions（node:fs 探测本地媒体）只能在服务端执行，
+// inspora（bun:sqlite）与 layout-compositions（node:fs 探测本地媒体）只能在服务端执行，
 // 收进 server function 后客户端 bundle 只拿到可序列化的结果
 const getHomeData = createServerFn({ method: 'GET' }).handler(async () => {
   if (homeDataCache) return homeDataCache;

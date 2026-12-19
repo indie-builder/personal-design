@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { spyOn, test } from 'bun:test';
 import { Effect } from 'effect';
 import { tweetIdOf, deriveTitle, mapBestxPost, syncBestx } from './source-bestx.ts';
 import { openDatabase } from './db.ts';
@@ -116,16 +116,20 @@ test('无法提取推文 id 或时间的行被丢弃；说明只在多于标题�
   assert.equal(post.description, '标题\n第二行说明');
 });
 
-test('REST 请求断言是 Die 且不重试', async (t) => {
+test('REST 请求断言是 Die 且不重试', async () => {
   const connection = openDatabase(':memory:');
-  t.after(() => connection.db.close());
   let attempts = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
+  const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async () => {
     attempts++;
     throw new assert.AssertionError({ message: 'request bug' });
-  });
-  const exit = await Effect.runPromiseExit(syncBestx(connection));
-  assert.equal(exit._tag, 'Failure');
-  if (exit._tag === 'Failure') assert.equal(exit.cause.reasons[0]?._tag, 'Die');
-  assert.equal(attempts, 1);
+  }) as unknown as typeof fetch);
+  try {
+    const exit = await Effect.runPromiseExit(syncBestx(connection));
+    assert.equal(exit._tag, 'Failure');
+    if (exit._tag === 'Failure') assert.equal(exit.cause.reasons[0]?._tag, 'Die');
+    assert.equal(attempts, 1);
+  } finally {
+    fetchSpy.mockRestore();
+    connection.db.close();
+  }
 });

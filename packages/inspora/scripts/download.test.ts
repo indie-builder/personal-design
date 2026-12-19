@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterEach, spyOn, test } from 'bun:test';
 import { createServer, type RequestListener } from 'node:http';
 import { mkdtemp, readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -106,13 +106,19 @@ test('已存在的非空文件跳过下载', async () => {
   );
 });
 
-test('下载请求断言是 Die 且不重试', async (t) => {
+afterEach(() => {
+  fetchSpy?.mockRestore();
+  fetchSpy = undefined;
+});
+let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined;
+
+test('下载请求断言是 Die 且不重试', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'download-defect-'));
   let attempts = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async () => {
     attempts++;
     throw new assert.AssertionError({ message: 'download bug' });
-  });
+  }) as unknown as typeof fetch);
   const exit = await Effect.runPromiseExit(
     download('https://example.com/a', path.join(dir, 'a'), immediateRetry),
   );

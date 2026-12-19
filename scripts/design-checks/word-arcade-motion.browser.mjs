@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cdpEvaluate } from './harness.cjs';
+import { cdpEvaluate } from './harness.mjs';
 
 // Run on the ready production /products/word-arcade page. Only public DOM, animation
 // keyframes and input are observed; no score, physics or private React state is edited.

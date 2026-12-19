@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { cdpEvaluate } from './harness.cjs';
+import { cdpEvaluate } from './harness.mjs';
 
 // Outward-link intent motion: tools favicon→arrow enters from (-2,2), the personal-site
 // arrow from (2,-2); no-icon entries stay visible and still. Real CDP mouse input and real

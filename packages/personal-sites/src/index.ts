@@ -1,4 +1,4 @@
-const mediaVersion = process.env.NEXT_PUBLIC_MEDIA_VERSION;
+const mediaVersion = import.meta.env.VITE_MEDIA_VERSION;
 const localMedia = (path: string) => `${path}${mediaVersion ? `?v=${mediaVersion}` : ''}`;
 
 /** 独立部署的个人网站；仅保存作品入口与公开预览。 */

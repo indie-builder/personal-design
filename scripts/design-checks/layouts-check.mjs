@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { baseUrl, withBrowser, writeEvidence, settle, readingStatus, waitForStatus, capturePageErrors } from './harness.cjs';
+import { baseUrl, withBrowser, writeEvidence, settle, readingStatus, waitForStatus, capturePageErrors } from './harness.mjs';
 
 // 布局参考行为回归：对齐 docs/design/README.md 布局契约（八本书架与双页画册、
 // 单跨页翻页步长与边界禁用、页码目录直接定位、图片点击放大即详情、Esc 分层退出、

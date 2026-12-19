@@ -3,18 +3,26 @@
  * 数据由 `scripts/sync.ts` 生成：inspora.db（SQLite）+ apps/web/public/inspora/（海报/缩略图/头像）。
  * 大图与视频热链原站（media.inspora.design），本地文件存在时优先用本地副本。
  */
-import { DatabaseSync } from 'node:sqlite';
+import { Database } from 'bun:sqlite';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DB_PATH = path.resolve(PKG_DIR, '../inspora.db');
-const PUBLIC_DIR = path.resolve(PKG_DIR, '../../../apps/web/public');
+const PUBLIC_DIR =
+  [
+    path.resolve(PKG_DIR, '../../../apps/web/public'),
+    path.resolve(PKG_DIR, '../../../public'),
+    path.resolve(PKG_DIR, '../public'),
+    path.resolve(process.cwd(), 'public'),
+    path.resolve(process.cwd(), 'apps/web/public'),
+  ].find((dir) => existsSync(path.join(dir, 'icon.png'))) ??
+  path.resolve(PKG_DIR, '../../../apps/web/public');
 
-/** 媒体 base：缺省为空（本地 public 路径）；设 NEXT_PUBLIC_MEDIA_BASE_URL（对象存储公开域名）后返回绝对 URL */
-const MEDIA_BASE = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? '').replace(/\/+$/, '');
-const MEDIA_VERSION = process.env.NEXT_PUBLIC_MEDIA_VERSION;
+/** 媒体 base：缺省为空（本地 public 路径）；设 VITE_MEDIA_BASE_URL（对象存储公开域名）后返回绝对 URL */
+const MEDIA_BASE = (import.meta.env.VITE_MEDIA_BASE_URL ?? '').replace(/\/+$/, '');
+const MEDIA_VERSION = import.meta.env.VITE_MEDIA_VERSION;
 
 /**
  * Vercel 等 serverless 部署把 public 整体发到 CDN，函数文件系统里没有该目录，
@@ -38,9 +46,9 @@ function mediaUrl(localPath: string | null, upstream: string | null): string | n
   return upstream;
 }
 
-let db: DatabaseSync | undefined;
-function conn(): DatabaseSync {
-  db ??= new DatabaseSync(DB_PATH, { readOnly: true });
+let db: Database | undefined;
+function conn(): Database {
+  db ??= new Database(DB_PATH, { readonly: true });
   return db;
 }
 
@@ -248,8 +256,10 @@ function mediaForPosts(postIds: string[]): Map<string, InsporaMedia[]> {
     const chunk = postIds.slice(offset, offset + MEDIA_CHUNK);
     const placeholders = chunk.map(() => '?').join(',');
     const rows = conn()
-      .prepare(`SELECT * FROM media WHERE post_id IN (${placeholders}) ORDER BY position`)
-      .all(...chunk) as unknown as MediaRow[];
+      .query<MediaRow, string[]>(
+        `SELECT * FROM media WHERE post_id IN (${placeholders}) ORDER BY position`,
+      )
+      .all(...chunk);
     for (const row of rows) {
       const list = map.get(row.post_id) ?? [];
       list.push(toMedia(row));
@@ -262,8 +272,10 @@ function mediaForPosts(postIds: string[]): Map<string, InsporaMedia[]> {
 /** 全部帖子，按发布时间倒序 */
 export function listPosts(): InsporaPost[] {
   const rows = conn()
-    .prepare(`SELECT ${POST_COLUMNS} FROM posts WHERE ${VISIBLE_POSTS} ORDER BY created_at DESC`)
-    .all() as unknown as PostRow[];
+    .query<PostRow, []>(
+      `SELECT ${POST_COLUMNS} FROM posts WHERE ${VISIBLE_POSTS} ORDER BY created_at DESC`,
+    )
+    .all();
   const mediaMap = mediaForPosts(rows.map((r) => r.id));
   return rows.map((r) => toPost(r, mediaMap.get(r.id) ?? []));
 }
@@ -286,21 +298,25 @@ export function listPostPreviews(limit = 3): InsporaPostPreview[] {
     WHERE ${VISIBLE_POSTS}`;
   const previews: InsporaPostPreview[] = [];
   if (limit > 0) {
-    for (const row of conn().prepare(`${query} ORDER BY posts.created_at DESC`).iterate()) {
-      const media = toMedia(row as unknown as MediaRow);
+    for (const row of conn()
+      .query<MediaRow & { title: string }, []>(`${query} ORDER BY posts.created_at DESC`)
+      .iterate()) {
+      const media = toMedia(row);
       const src = media.thumb ?? media.poster;
-      if (src) previews.push({ src, alt: row.title as string });
+      if (src) previews.push({ src, alt: row.title });
       if (previews.length === limit) break;
     }
   }
   for (const row of conn()
-    .prepare(`${query} AND media.type = 'video' ORDER BY posts.created_at DESC`)
+    .query<MediaRow & { title: string }, []>(
+      `${query} AND media.type = 'video' ORDER BY posts.created_at DESC`,
+    )
     .iterate()) {
-    const media = toMedia(row as unknown as MediaRow);
+    const media = toMedia(row);
     if (!media.src) continue;
     previews.unshift({
       src: media.thumb ?? media.poster ?? '',
-      alt: row.title as string,
+      alt: row.title,
       videoSrc: media.previewSrc ?? media.src,
     });
     break;
@@ -321,17 +337,20 @@ export interface InsporaPostRef {
 /** 全部可见帖子的轻量索引，按发布时间倒序（与 listPosts 同序），只取浏览导航所需字段 */
 export function listPostRefs(): InsporaPostRef[] {
   const rows = conn()
-    .prepare(
+    .query<
+      {
+        slug: string;
+        title: string;
+        creator_name: string | null;
+        category: string | null;
+        industries: string | null;
+        styles: string | null;
+      },
+      []
+    >(
       `SELECT slug, title, creator_name, category, industries, styles FROM posts WHERE ${VISIBLE_POSTS} ORDER BY created_at DESC`,
     )
-    .all() as unknown as {
-    slug: string;
-    title: string;
-    creator_name: string | null;
-    category: string | null;
-    industries: string | null;
-    styles: string | null;
-  }[];
+    .all();
   return rows.map((row) => ({
     slug: row.slug,
     title: row.title,
@@ -351,7 +370,19 @@ export interface InsporaPostCard extends InsporaPostRef {
 /** 网格只转换首媒体，计数仍包含全部媒体；无媒体的作品也保留。 */
 export function listPostCards(): InsporaPostCard[] {
   const rows = conn()
-    .prepare(
+    .query<
+      MediaRow & {
+        slug: string;
+        title: string;
+        creator_name: string | null;
+        category: string | null;
+        industries: string | null;
+        styles: string | null;
+        created_at: string;
+        media_count: number;
+      },
+      []
+    >(
       `SELECT posts.slug, posts.title, posts.creator_name, posts.category,
         posts.industries, posts.styles, posts.created_at, media.*,
         (SELECT COUNT(*) FROM media WHERE post_id = posts.id) AS media_count
@@ -360,16 +391,7 @@ export function listPostCards(): InsporaPostCard[] {
       )
       WHERE ${VISIBLE_POSTS} ORDER BY posts.created_at DESC`,
     )
-    .all() as unknown as (MediaRow & {
-    slug: string;
-    title: string;
-    creator_name: string | null;
-    category: string | null;
-    industries: string | null;
-    styles: string | null;
-    created_at: string;
-    media_count: number;
-  })[];
+    .all();
   return rows.map((row) => ({
     slug: row.slug,
     title: row.title,
@@ -385,8 +407,10 @@ export function listPostCards(): InsporaPostCard[] {
 
 export function getPostBySlug(slug: string): InsporaPost | undefined {
   const row = conn()
-    .prepare(`SELECT ${POST_COLUMNS} FROM posts WHERE slug = ? AND ${VISIBLE_POSTS}`)
-    .get(slug) as PostRow | undefined;
+    .query<PostRow, [string]>(
+      `SELECT ${POST_COLUMNS} FROM posts WHERE slug = ? AND ${VISIBLE_POSTS}`,
+    )
+    .get(slug);
   if (!row) return undefined;
   const mediaMap = mediaForPosts([row.id]);
   return toPost(row, mediaMap.get(row.id) ?? []);

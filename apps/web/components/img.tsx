@@ -125,8 +125,6 @@ export function Img({
     resolvedSrc = optimizerSrc(src, width);
   }
   return (
-    // 本组件即 next/image 的替代实现，原生 img 是刻意的最终产物
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={resolvedSrc}
       srcSet={srcSet}

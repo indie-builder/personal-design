@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { Arcade } from './game.ts';
 
 const layout = [{ text: '玩', x: 300, y: 100, w: 40, h: 40, headline: true }];

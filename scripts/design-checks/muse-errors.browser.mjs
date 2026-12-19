@@ -1,4 +1,4 @@
-import { cdpEvaluate } from './harness.cjs';
+import { cdpEvaluate } from './harness.mjs';
 // Import this module, then await verifyMuseErrors(tab, cdp) with compatible adapters.
 // Failures: HTTP/network/malformed/empty pages, stale filter errors, missing retry, lost append listener.
 export async function verifyMuseErrors(tab, cdp) {

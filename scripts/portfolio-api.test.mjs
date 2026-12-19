@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 
 // 对 /api/portfolio 的集成契约检查：需对运行中的生产服务执行，

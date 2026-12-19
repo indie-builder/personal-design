@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mock } from 'bun:test';
-import test from 'node:test';
+import { test } from 'bun:test';
 
 // Failure modes: unrelated requests initialize all muse cards; layouts resolve media
 // before paging; filtering, missing images or public response fields change.

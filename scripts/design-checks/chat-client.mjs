@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { assertChatStream } from './chat-stream-protocol.mjs';
-import { baseUrl } from './harness.cjs';
+import { baseUrl } from './harness.mjs';
 
 export const message = (text, index = 0) => ({ id: 'm' + index, role: index % 2 ? 'assistant' : 'user', text });
 export const reset = () => fetch('http://localhost:3907/reset');

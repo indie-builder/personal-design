@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -30,10 +30,10 @@ plugin({
     build.onLoad({ filter: /packages\\/inspora\\/scripts\\/(db|source-bestx|source-inspora)\\.ts$/ }, ({ path }) => {
       if (path === dbFile) {
         const source = readFileSync(path, 'utf8');
-        if (!source.includes('const db = new DatabaseSync(dbPath);')) throw Error('DB isolation hook no longer matches');
+        if (!source.includes('const db = new Database(dbPath, { strict: true });')) throw Error('DB isolation hook no longer matches');
         return {
           loader: 'ts',
-          contents: source.replace('const db = new DatabaseSync(dbPath);', "console.log('DB_OPEN'); const db = new DatabaseSync(':memory:'); const close = db.close.bind(db); db.close = () => { console.log('DB_CLOSE'); close(); };"),
+          contents: source.replace('const db = new Database(dbPath, { strict: true });', "console.log('DB_OPEN'); const db = new Database(':memory:', { strict: true }); const close = db.close.bind(db); db.close = () => { console.log('DB_CLOSE'); close(); };"),
         };
       }
       if (path === bestxFile || path === insporaFile) {

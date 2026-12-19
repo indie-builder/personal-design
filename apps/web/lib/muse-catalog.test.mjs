@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 const { filterMuseItems, musePage, museMatches, museItems } = await import('./muse-catalog.ts');
 const { museKeywords, museMediaOf, museBrowseEntries } = await import('./muse-detail.ts');
 const { listPostRefs } = await import('@personal-design/inspora');

@@ -86,7 +86,6 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
                 }}
               >
                 {/* thumb 打底（首屏/新图未就绪时可见） */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   key={`thumb-${active.item.src}`}
                   onError={() => setThumbError(true)}
@@ -103,7 +102,6 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
                   }}
                 />
                 {/* 当前高清图 */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   key={`${active.item.src}-${attempt}`}
                   src={active.item.src}

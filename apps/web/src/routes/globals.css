@@ -1,8 +1,9 @@
 @layer theme, base, openui, components, utilities;
 @import 'tailwindcss';
+@source not '../../public';
 @custom-variant dark (&:where(html[data-theme='dark'] *));
 
-/* Albert Sans 可变字体：原 next/font/local 迁移为显式 @font-face（public/fonts 下，根路由 preload）；家族名经 --font-albert-sans 保持 @theme 引用契约 */
+/* Albert Sans 可变字体（public/fonts 下，根路由 preload）；家族名经 --font-albert-sans 保持 @theme 引用契约 */
 @font-face {
   font-family: 'Albert Sans';
   src: url('/fonts/AlbertSans-VariableFont_wght.woff2') format('woff2');

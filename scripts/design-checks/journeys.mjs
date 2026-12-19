@@ -1,4 +1,4 @@
-import { baseUrl, withBrowser, writeEvidence, readingStatus, waitForStatus } from './harness.cjs';
+import { baseUrl, withBrowser, writeEvidence, readingStatus, waitForStatus } from './harness.mjs';
 import assert from 'node:assert/strict';
 
 // 从首页出发的两条完整浏览路径回归：对齐 docs/design/README.md 契约。

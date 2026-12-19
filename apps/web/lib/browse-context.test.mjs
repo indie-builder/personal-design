@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 import { browseHref, browseMemoryKey, resolveUrlBrowseContext } from './browse-context.ts';
 const path='/products/muse';
 const entries=[

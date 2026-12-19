@@ -1,7 +1,7 @@
 // Deterministic browser acceptance against run-chat.mjs and the local model/data fixtures.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { baseUrl, withBrowser, writeEvidence } from './harness.cjs';
+import { baseUrl, withBrowser, writeEvidence } from './harness.mjs';
 
 const base = new URL(baseUrl('https://upgrade-check.personal-design.localhost'));
 assert.equal(base.protocol, 'https:');

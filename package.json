@@ -15,10 +15,6 @@
     "sharp",
     "unrs-resolver"
   ],
-  "overrides": {
-    "@effect/platform-node-shared": "4.0.6",
-    "undici": "8.12.3"
-  },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "check:staged-tokens": "bun scripts/check-staged-tokens.mjs",
@@ -48,6 +44,7 @@
     "sync:ai-chat-avatars": "bun run --filter @personal-design/ai-chat sync:avatars"
   },
   "devDependencies": {
+    "@types/bun": "1.5.0",
     "playwright": "1.64.1",
     "portless": "^0.19.0"
   }

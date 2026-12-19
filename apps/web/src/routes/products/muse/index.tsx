@@ -33,7 +33,7 @@ export const Route = createFileRoute('/products/muse/')({
   component: MusePage,
 });
 
-// muse-catalog 模块顶层会读 inspora.db（node:sqlite），只能在服务端执行；
+// muse-catalog 模块顶层会读 inspora.db（bun:sqlite），只能在服务端执行；
 // 全量列表留在服务端，只下发当前筛选的首窗，追加仍走 /products/muse/api/posts 分片
 const getMuseWindow = createServerFn({ method: 'GET' })
   .validator((data: { q?: string; category?: string }) => data)

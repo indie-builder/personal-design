@@ -150,12 +150,15 @@ export function syncInspora({
     }
 
     const total = yield* database(
-      () => db.prepare("SELECT COUNT(*) AS c FROM posts WHERE source = 'inspora'").get()!.c,
+      () =>
+        db
+          .query<{ c: number }, []>("SELECT COUNT(*) AS c FROM posts WHERE source = 'inspora'")
+          .get()!.c,
     );
     const totalMedia = yield* database(
       () =>
         db
-          .prepare(
+          .query<{ c: number }, []>(
             "SELECT COUNT(*) AS c FROM media WHERE post_id IN (SELECT id FROM posts WHERE source = 'inspora')",
           )
           .get()!.c,

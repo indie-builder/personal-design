@@ -14,7 +14,7 @@
     "@types/node": "24.19.2"
   },
   "dependencies": {
-    "@effect/platform-node": "4.0.6",
-    "effect": "4.0.6"
+    "@effect/platform-node": "4.2.1",
+    "effect": "4.2.1"
   }
 }
