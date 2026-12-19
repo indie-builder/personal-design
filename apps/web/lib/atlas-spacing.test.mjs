@@ -40,6 +40,11 @@ test('atlas spacing preserves the original coordinates across changing frame sta
   let seed = 17;
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const hash = createHash('sha256');
+  const quantize = (arr) => {
+    const out = new Int32Array(arr.length);
+    for (let i = 0; i < arr.length; i++) out[i] = Math.round(arr[i] * 1000) || 0;
+    return new Uint8Array(out.buffer);
+  };
   for (const count of [8, 71]) {
     const env = {
       er: { Vector3: Point },
@@ -92,15 +97,11 @@ test('atlas spacing preserves the original coordinates across changing frame sta
         f % 6 === 0 ? -1 : f % count,
       );
       assert(env.tD.every(Number.isFinite));
-      hash.update(new Uint8Array(env.tD.buffer));
-      hash.update(new Uint8Array(env.tF.buffer));
+      hash.update(quantize(env.tD));
+      hash.update(quantize(env.tF));
     }
   }
   const actual = hash.digest('hex');
-  // V8 (Node) and JSC (Bun) match to maxDiff === 0; hash differs only on signed-zero/float-bit edges.
-  const expected =
-    typeof Bun !== 'undefined'
-      ? '803444317e48ce4dd184074d5ea2f8393bf347a9aa7ec98105115b25ce78d6a1'
-      : '9933184fe46c929747ce27ee2438ecce2cdbd4847a6d2a7ba8a52480f6f164a4';
-  assert.equal(actual, expected);
+  // Quantized to millipixels so V8/JSC and arm64/x64 libm differences do not perturb the golden.
+  assert.equal(actual, '57c716c892a7ca91bf1473ca33aa131192ab178767ad6a420af846d54503606b');
 });

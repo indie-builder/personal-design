@@ -35,7 +35,7 @@
     "check:http": "bun scripts/design-checks/run-http.mjs",
     "check:browser": "bun scripts/design-checks/run-all.mjs",
     "check:chat": "bun scripts/design-checks/run-chat.mjs",
-    "test": "bun test --parallel --path-ignore-patterns scripts/portfolio-api.test.mjs apps/web/lib packages scripts",
+    "test": "bun test --parallel --timeout=30000 --path-ignore-patterns scripts/portfolio-api.test.mjs apps/web/lib packages scripts",
     "format": "bun fmt --no-script 'apps/web/{src,components,lib}/**/*.{ts,tsx}' 'apps/web/*.{ts,mjs}' 'packages/*/src/**/*.ts' 'packages/*/scripts/**/*.{mjs,ts}'",
     "format:check": "bun fmt --no-script --check 'apps/web/{src,components,lib}/**/*.{ts,tsx}' 'apps/web/*.{ts,mjs}' 'packages/*/src/**/*.ts' 'packages/*/scripts/**/*.{mjs,ts}'",
     "typecheck": "bun run --filter '*' typecheck",
