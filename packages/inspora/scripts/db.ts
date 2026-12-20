@@ -127,6 +127,7 @@ export function openDatabase(dbPath: string) {
       raw_json TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_media_post ON media(post_id);
+    CREATE INDEX IF NOT EXISTS idx_media_post_pos ON media(post_id, position);
     CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at DESC);
   `);
 
@@ -141,6 +142,7 @@ export function openDatabase(dbPath: string) {
     db.exec("ALTER TABLE posts ADD COLUMN source TEXT NOT NULL DEFAULT 'inspora'");
   if (!columns.has('tweet_id')) db.exec('ALTER TABLE posts ADD COLUMN tweet_id TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS idx_posts_tweet ON posts(tweet_id)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_posts_tweet_source_id ON posts(tweet_id, source, id)');
 
   const upsert = <Record>(
     sql: string,
