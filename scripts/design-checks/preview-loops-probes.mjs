@@ -141,9 +141,9 @@ export function createPreviewLoopProbe(cdp) {
       animations: root.getAnimations({ subtree: true }).length,
     };
   })()`);
-  const chatState = () =>
+  const previewStateFor = (selector) =>
     evaluate(`(() => {
-    const root = document.querySelector('[data-chat-preview]');
+    const root = document.querySelector(${JSON.stringify(selector)});
     if (!root) return null;
     return {
       running: root.hasAttribute('data-running'),
@@ -152,9 +152,11 @@ export function createPreviewLoopProbe(cdp) {
       animations: root.getAnimations({ subtree: true }).length,
     };
   })()`);
-  const chatAnimationProperties = () =>
+  const chatState = () => previewStateFor('[data-chat-preview]');
+  const passportState = () => previewStateFor('[data-passport-preview]');
+  const animationPropertiesFor = (selector) =>
     evaluate(`(() => {
-    const root = document.querySelector('[data-chat-preview]');
+    const root = document.querySelector(${JSON.stringify(selector)});
     if (!root) return null;
     const animations = root.getAnimations({ subtree: true });
     // CSSAnimation.getKeyframes is not callable here; collect properties from the
@@ -183,6 +185,8 @@ export function createPreviewLoopProbe(cdp) {
       properties: [...properties].sort(),
     };
   })()`);
+  const chatAnimationProperties = () => animationPropertiesFor('[data-chat-preview]');
+  const passportAnimationProperties = () => animationPropertiesFor('[data-passport-preview]');
   const chatSamples = (intervalMs, limitMs) =>
     evaluate(`new Promise((resolve) => {
     const root = document.querySelector('[data-chat-preview]');
@@ -224,6 +228,46 @@ export function createPreviewLoopProbe(cdp) {
       return { opacity: styles.opacity, transform: styles.transform };
     };
     return { question: read(question), followUp: read(followUp), bars: bars.map(read) };
+  })()`);
+  const passportSamples = (intervalMs, limitMs) =>
+    evaluate(`new Promise((resolve) => {
+    const root = document.querySelector('[data-passport-preview]');
+    const parts = ['book', 'cover', 'inner', 'stamp', 'foil', 'beam'].map((name) =>
+      root?.querySelector('[data-passport-part="' + name + '"]'),
+    );
+    if (!root || parts.some((el) => !el)) {
+      resolve({ distinct: 0, frozen: false, missing: true });
+      return;
+    }
+    const signature = () =>
+      parts
+        .map((el) => {
+          const styles = getComputedStyle(el);
+          return styles.opacity + '|' + styles.transform;
+        })
+        .join(';');
+    const seen = [];
+    const started = performance.now();
+    const sample = () => {
+      const value = signature();
+      if (seen[seen.length - 1] !== value) seen.push(value);
+      if (seen.length >= 2 || performance.now() - started > ${limitMs})
+        resolve({ distinct: seen.length, frozen: seen.length === 1 });
+      else setTimeout(sample, ${intervalMs});
+    };
+    sample();
+  })`);
+  const passportStaticState = () =>
+    evaluate(`(() => {
+    const root = document.querySelector('[data-passport-preview]');
+    const coverFront = root?.querySelector('[data-passport-part="cover-front"]');
+    const cover = root?.querySelector('[data-passport-part="cover"]');
+    if (!root || !coverFront || !cover) return null;
+    return {
+      animations: root.getAnimations({ subtree: true }).length,
+      coverOpacity: getComputedStyle(coverFront).opacity,
+      coverTransform: getComputedStyle(cover).transform,
+    };
   })()`);
 
   const waitForReceiptCover = async () => {
@@ -267,6 +311,10 @@ export function createPreviewLoopProbe(cdp) {
     chatAnimationProperties,
     chatSamples,
     chatStaticState,
+    passportState,
+    passportAnimationProperties,
+    passportSamples,
+    passportStaticState,
     waitForReceiptCover,
   };
 }

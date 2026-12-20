@@ -30,6 +30,10 @@ export async function verifyPreviewLoops(tab, cdp, viewport) {
     chatAnimationProperties,
     chatSamples,
     chatStaticState,
+    passportState,
+    passportAnimationProperties,
+    passportSamples,
+    passportStaticState,
     waitForReceiptCover,
   } = createPreviewLoopProbe(cdp);
 
@@ -292,111 +296,139 @@ export async function verifyPreviewLoops(tab, cdp, viewport) {
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
     await cdp.send('Network.disable', {}, { timeoutMs: 5000 });
 
-    await evaluate(revealTile('/products/ai-chat'));
-    const chatRunning = await until(
-      chatState,
-      (state) => state && state.running && state.motion,
-      8000,
-    );
-    if (
-      expect(
-        !!chatRunning && chatRunning.playState === 'running',
-        `AI 问答预览：可视且指针模式应播放（data-motion=${chatRunning ? chatRunning.motion : '缺失'}，--preview-play-state=${chatRunning ? chatRunning.playState : '缺失'}）`,
-      )
-    ) {
-      const animations = await chatAnimationProperties();
-      expect(
-        !!(
-          animations &&
-          animations.count > 0 &&
-          animations.states.every((state) => state === 'running')
-        ),
-        `AI 问答预览：8s 循环应处于运行态（${animations ? animations.count : '缺失'} 个动画，状态 ${animations ? animations.states.join(',') : '缺失'}）`,
-      );
-      expect(
-        !!(
-          animations &&
-          animations.properties.length > 0 &&
-          animations.properties.every(
-            (property) => property === 'opacity' || property === 'transform',
-          )
-        ),
-        `AI 问答预览：循环仅应动画 transform/opacity（实际 ${animations ? animations.properties.join(',') : '缺失'}）`,
-      );
-      const change = await chatSamples(1200, 6500);
-      expect(
-        !!(change && change.distinct >= 2),
-        `AI 问答预览：一轮内元素 transform/opacity 采样应变化（${change ? change.distinct : '缺失'} 种状态）`,
-      );
-      checks.push(
-        `chat visible: 8s loop running, ${animations ? animations.properties.join('/') : '?'} only, samples change`,
-      );
-    }
+    const verifyCssLoop = async ({
+      href,
+      label,
+      tag,
+      sampleIntervalMs,
+      getState,
+      getAnimationProperties,
+      sample,
+      verifyKeyboardStatic,
+      verifyReducedStatic,
+      staticCheckLabel,
+    }) => {
+      await evaluate(revealTile(href));
+      const running = await until(getState, (state) => state && state.running && state.motion, 8000);
+      if (
+        expect(
+          !!running && running.playState === 'running',
+          `${label}：可视且指针模式应播放（data-motion=${running ? running.motion : '缺失'}，--preview-play-state=${running ? running.playState : '缺失'}）`,
+        )
+      ) {
+        const animations = await getAnimationProperties();
+        expect(
+          !!(animations && animations.count > 0 && animations.states.every((s) => s === 'running')),
+          `${label}：8s 循环应处于运行态（${animations ? animations.count : '缺失'} 个动画，状态 ${animations ? animations.states.join(',') : '缺失'}）`,
+        );
+        expect(
+          !!(
+            animations &&
+            animations.properties.length > 0 &&
+            animations.properties.every((p) => p === 'opacity' || p === 'transform')
+          ),
+          `${label}：循环仅应动画 transform/opacity（实际 ${animations ? animations.properties.join(',') : '缺失'}）`,
+        );
+        const change = await sample(sampleIntervalMs, 6500);
+        expect(
+          !!(change && change.distinct >= 2),
+          `${label}：一轮内 transform/opacity 采样应变化（${change ? change.distinct : '缺失'} 种状态）`,
+        );
+        checks.push(
+          `${tag} visible: 8s loop running, ${animations ? animations.properties.join('/') : '?'} only, samples change`,
+        );
+      }
 
-    await evaluate(hideTile('/products/ai-chat'));
-    const chatPaused = await until(chatState, (state) => state && !state.running, 6000);
-    expect(
-      !!chatPaused && chatPaused.playState === 'paused',
-      `AI 问答预览：离屏后应暂停（data-running=${chatPaused ? chatPaused.running : '缺失'}，--preview-play-state=${chatPaused ? chatPaused.playState : '缺失'}）`,
-    );
-    const chatFrozen = await chatSamples(900, 3000);
-    expect(
-      !!(chatFrozen && chatFrozen.frozen),
-      `AI 问答预览：离屏暂停期间采样应不变（${chatFrozen ? chatFrozen.distinct : '缺失'} 种状态）`,
-    );
-    checks.push('chat offscreen: paused, samples frozen');
+      await evaluate(hideTile(href));
+      const paused = await until(getState, (state) => state && !state.running, 6000);
+      expect(
+        !!paused && paused.playState === 'paused',
+        `${label}：离屏后应暂停（data-running=${paused ? paused.running : '缺失'}，--preview-play-state=${paused ? paused.playState : '缺失'}）`,
+      );
+      const frozen = await sample(900, 3000);
+      expect(
+        !!(frozen && frozen.frozen),
+        `${label}：离屏暂停期间采样应不变（${frozen ? frozen.distinct : '缺失'} 种状态）`,
+      );
+      checks.push(`${tag} offscreen: paused, samples frozen`);
 
-    await evaluate(revealTile('/products/ai-chat'));
-    await until(chatState, (state) => state && state.running, 6000);
-    await pressShift();
-    await until(inputMode, (mode) => mode === 'keyboard', 3000);
-    const chatKeyboard = await until(
-      chatState,
-      (state) => state && !state.running && !state.motion,
-      6000,
-    );
-    expect(
-      !!chatKeyboard,
-      'AI 问答预览：键盘模式应移除 data-motion 与 data-running（即时策略不挂循环）',
-    );
-    const chatKeyboardAnimations = await chatAnimationProperties();
-    expect(
-      !!(chatKeyboardAnimations && chatKeyboardAnimations.count === 0),
-      `AI 问答预览：键盘模式不得保留循环动画（实际 ${chatKeyboardAnimations ? chatKeyboardAnimations.count : '缺失'} 个）`,
-    );
-    const chatKeyboardStatic = await chatStaticState();
-    expect(
-      !!(
-        chatKeyboardStatic &&
-        chatKeyboardStatic.question.opacity === '1' &&
-        chatKeyboardStatic.followUp.opacity === '1' &&
-        chatKeyboardStatic.bars.every((bar) => bar.transform === 'none')
-      ),
-      `AI 问答预览：键盘模式应显示静态完成态（question=${chatKeyboardStatic ? chatKeyboardStatic.question.opacity : '缺失'}，followUp=${chatKeyboardStatic ? chatKeyboardStatic.followUp.opacity : '缺失'}）`,
-    );
-    checks.push('chat keyboard: static completed state, no animations');
-    await restorePointer();
+      await evaluate(revealTile(href));
+      await until(getState, (state) => state && state.running, 6000);
+      await pressShift();
+      await until(inputMode, (mode) => mode === 'keyboard', 3000);
+      const keyboard = await until(getState, (state) => state && !state.running && !state.motion, 6000);
+      expect(!!keyboard, `${label}：键盘模式应移除 data-motion 与 data-running（即时策略不挂循环）`);
+      const keyboardAnimations = await getAnimationProperties();
+      expect(
+        !!(keyboardAnimations && keyboardAnimations.count === 0),
+        `${label}：键盘模式不得保留循环动画（实际 ${keyboardAnimations ? keyboardAnimations.count : '缺失'} 个）`,
+      );
+      await verifyKeyboardStatic();
+      checks.push(`${tag} keyboard: ${staticCheckLabel}, no animations`);
+      await restorePointer();
 
-    await setReduced('reduce');
-    const chatReduced = await until(
-      chatState,
-      (state) => state && !state.running && !state.motion,
-      6000,
-    );
-    const chatReducedAnimations = await chatAnimationProperties();
-    const chatReducedStatic = await chatStaticState();
-    expect(
-      !!(
-        chatReduced &&
-        chatReducedAnimations &&
-        chatReducedAnimations.count === 0 &&
-        chatReducedStatic &&
-        chatReducedStatic.question.opacity === '1'
-      ),
-      'AI 问答预览：减少动态效果应为静态完成态且无动画',
-    );
-    checks.push('chat reduced motion: static completed state');
-    await setReduced('no-preference');
+      await setReduced('reduce');
+      const reduced = await until(getState, (state) => state && !state.running && !state.motion, 6000);
+      const reducedAnimations = await getAnimationProperties();
+      await verifyReducedStatic(!!reduced && !!reducedAnimations && reducedAnimations.count === 0);
+      checks.push(`${tag} reduced motion: ${staticCheckLabel}`);
+      await setReduced('no-preference');
+    };
+
+    await verifyCssLoop({
+      href: '/products/ai-chat',
+      label: 'AI 问答预览',
+      tag: 'chat',
+      sampleIntervalMs: 1200,
+      getState: chatState,
+      getAnimationProperties: chatAnimationProperties,
+      sample: chatSamples,
+      staticCheckLabel: 'static completed state',
+      verifyKeyboardStatic: async () => {
+        const state = await chatStaticState();
+        expect(
+          !!(
+            state &&
+            state.question.opacity === '1' &&
+            state.followUp.opacity === '1' &&
+            state.bars.every((bar) => bar.transform === 'none')
+          ),
+          `AI 问答预览：键盘模式应显示静态完成态（question=${state ? state.question.opacity : '缺失'}，followUp=${state ? state.followUp.opacity : '缺失'}）`,
+        );
+      },
+      verifyReducedStatic: async (stopped) => {
+        const state = await chatStaticState();
+        expect(
+          !!(stopped && state && state.question.opacity === '1'),
+          'AI 问答预览：减少动态效果应为静态完成态且无动画',
+        );
+      },
+    });
+
+    await verifyCssLoop({
+      href: '/products/builder-passport',
+      label: '工程护照预览',
+      tag: 'passport',
+      sampleIntervalMs: 900,
+      getState: passportState,
+      getAnimationProperties: passportAnimationProperties,
+      sample: passportSamples,
+      staticCheckLabel: 'static closed cover',
+      verifyKeyboardStatic: async () => {
+        const state = await passportStaticState();
+        expect(
+          !!(state && state.animations === 0 && state.coverOpacity === '1'),
+          `工程护照预览：键盘模式应显示静态封面且无动画（animations=${state ? state.animations : '缺失'}，opacity=${state ? state.coverOpacity : '缺失'}）`,
+        );
+      },
+      verifyReducedStatic: async (stopped) => {
+        const state = await passportStaticState();
+        expect(
+          !!(stopped && state && state.animations === 0 && state.coverOpacity === '1'),
+          '工程护照预览：减少动态效果应为静态封面且无动画',
+        );
+      },
+    });
 
     return { passed: issues.length === 0, base, checks, issues };
   } catch (error) {

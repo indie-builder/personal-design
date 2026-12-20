@@ -7,6 +7,7 @@ import { MotionVideo } from './motion-video';
 import { WordArcadePreview } from './word-arcade-preview';
 import { AiChatPreview } from './ai-chat-preview';
 import { SiteReceiptPreview } from './site-receipt-preview';
+import { BuilderPassportPreview } from './builder-passport-preview';
 import { HomeDigitalRain } from './home-digital-rain';
 import { TimelineWalker } from './timeline-walker';
 import { WorkspaceLink } from './workspace-shell';
@@ -189,6 +190,8 @@ export function HomeView({
                             <DictionaryPreview />
                           ) : product.slug === 'personal-sites' ? (
                             <SiteReceiptPreview />
+                          ) : product.slug === 'builder-passport' ? (
+                            <BuilderPassportPreview />
                           ) : previews[0]?.videoSrc ? (
                             <MotionVideo
                               src={previews[0].videoSrc}
@@ -203,7 +206,6 @@ export function HomeView({
                               <PreviewImage
                                 key={preview.src}
                                 {...preview}
-                                fit={product.slug === 'builder-passport' ? 'cover' : 'contain'}
                                 priority={index === 0 && i === 0}
                               />
                             ))

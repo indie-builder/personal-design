@@ -30,10 +30,11 @@
 - 水平滚动与拖动浏览；超过 6px 后判定拖动并抑制误点，仅溢出时显示上一项／下一项按钮，首末端禁用；按钮移动一列，时间轴区域方向键即时移动一列。
 - 进入站内作品时名称衔接到内页页头；返回时原页面先退场，再反向衔接到首页。原生新标签、复制链接与预取行为保留。
 - AI 问答预览以8秒循环呈现提问、短暂等待、数据卡片、完成率图表和追问入口；仅可见且前台播放，离屏／后台暂停，键盘与减少动态效果显示完整静态结果。预览沿用内置试用样本，不调用模型，不嵌套交互控件；整件作品仍是一个原生入口。
+- 工程护照预览以8秒循环在切割垫上呈现封面扫光、3D 翻开档案页与 MRZ 扫描、再翻至项目签证与盖章、最后合拢回封面；仅可见且前台播放，离屏／后台暂停，键盘与减少动态效果显示静态封面。预览仅动画 transform/opacity，不嵌套交互控件。
 - 首页顶部采用随主题变化的中性灰数字／符号雨，与视口等宽的自适应画布，仅底部渐隐，左右铺满，鼠标附近局部提亮；仅首页显示，不占布局、不接收点击，后台、离屏、键盘和减少动态效果时静止。
 - 页头头像为点击触发的太极彩蛋，支持 Esc 收起；不阻塞作品链接。
 
-实现：[home-view.tsx](../../apps/web/components/home-view.tsx)、[home-previews.tsx](../../apps/web/components/home-previews.tsx)、[workspace-shell.tsx](../../apps/web/components/workspace-shell.tsx)、[site-receipt-preview.tsx](../../apps/web/components/site-receipt-preview.tsx)、[taichi-avatar.tsx](../../apps/web/components/taichi-avatar.tsx)。
+实现：[home-view.tsx](../../apps/web/components/home-view.tsx)、[home-previews.tsx](../../apps/web/components/home-previews.tsx)、[workspace-shell.tsx](../../apps/web/components/workspace-shell.tsx)、[site-receipt-preview.tsx](../../apps/web/components/site-receipt-preview.tsx)、[builder-passport-preview.tsx](../../apps/web/components/builder-passport-preview.tsx)、[taichi-avatar.tsx](../../apps/web/components/taichi-avatar.tsx)。
 
 ### 布局参考 `/products/layout-compositions`
 

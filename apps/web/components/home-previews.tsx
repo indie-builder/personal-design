@@ -9,12 +9,7 @@ import styles from './home-view.module.css';
 export type Preview = { src: string; alt: string; videoSrc?: string };
 export type ToolPreviewItem = { name: string; icon: string | null };
 
-export function PreviewImage({
-  src,
-  alt,
-  priority = false,
-  fit = 'contain',
-}: Preview & { priority?: boolean; fit?: 'contain' | 'cover' }) {
+export function PreviewImage({ src, alt, priority = false }: Preview & { priority?: boolean }) {
   const [failed, setFailed] = useState(false);
   return (
     <div className={styles.imageFrame}>
@@ -30,7 +25,7 @@ export function PreviewImage({
           fill
           priority={priority}
           sizes="(max-width: 640px) 250px, 320px"
-          className={fit === 'cover' ? styles.imageCover : styles.image}
+          className={styles.image}
           onError={() => setFailed(true)}
         />
       )}
