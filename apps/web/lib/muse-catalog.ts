@@ -42,10 +42,18 @@ export const museTabs = (() => {
 })();
 
 const museItemsByCategory = new Map<string, PlateWallItem[]>();
+const museSearchHaystacks = new WeakMap<PlateWallItem, string>();
 for (const item of museItems) {
   const bucket = museItemsByCategory.get(item.category);
   if (bucket) bucket.push(item);
   else museItemsByCategory.set(item.category, [item]);
+  museSearchHaystacks.set(
+    item,
+    [item.name, item.lead ?? '', item.keywords ?? '', categoryLabel(item.category)]
+      .filter(Boolean)
+      .join(' ')
+      .toLocaleLowerCase(),
+  );
 }
 
 type MuseFilter = { q?: string; category?: string };
@@ -62,8 +70,9 @@ export function museMatches(item: PlateWallItem, { q = '', category }: MuseFilte
 export const filterMuseItems = ({ q = '', category }: MuseFilter) => {
   const bucket =
     !category || category === '全部' ? museItems : (museItemsByCategory.get(category) ?? []);
-  if (!q.trim()) return bucket;
-  return bucket.filter((item) => museMatches(item, { q, category: undefined }));
+  const needle = q.trim().toLocaleLowerCase();
+  if (!needle) return bucket;
+  return bucket.filter((item) => (museSearchHaystacks.get(item) ?? '').includes(needle));
 };
 
 export function musePage({

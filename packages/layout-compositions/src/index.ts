@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -126,13 +126,35 @@ function resolveUpstreamImage(item: LayoutItem): string | null {
   return source.image;
 }
 
+let localImagesCache: Set<string> | undefined;
+function localImages(): Set<string> {
+  if (localImagesCache) return localImagesCache;
+  const files = new Set<string>();
+  const base = join(PUBLIC_DIR, 'layout-compositions/images');
+  try {
+    for (const category of readdirSync(base)) {
+      try {
+        for (const name of readdirSync(join(base, category))) {
+          files.add(`/layout-compositions/images/${category}/${name}`);
+        }
+      } catch {
+        // Ignore non-directory entries.
+      }
+    }
+  } catch {
+    // Directory may be absent when using upstream CDN exclusively.
+  }
+  localImagesCache = files;
+  return files;
+}
+
 /**
  * 高清图地址：本地无损 WebP 存在时用本地（sync 脚本生成），
  * 否则热链上游 jsDelivr CDN 的 PNG 原图。
  */
 export function imageUrl(item: LayoutItem): string {
   const local = `/layout-compositions/images/${item.category_slug}/${item.id}.webp`;
-  if (existsSync(join(PUBLIC_DIR, local))) {
+  if (localImages().has(local)) {
     return `${MEDIA_BASE}${local}${MEDIA_VERSION ? `?v=${MEDIA_VERSION}` : ''}`;
   }
   const upstreamPath = resolveUpstreamImage(item);

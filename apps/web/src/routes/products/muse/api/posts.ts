@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { MUSE_BATCH, musePage } from '@/lib/muse-catalog';
 
 /** 灵感网格滚动追加的分片接口：按当前筛选返回一个窗口。 */
 export const Route = createFileRoute('/products/muse/api/posts')({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        const { MUSE_BATCH, musePage } = await import('@/lib/muse-catalog');
         const params = new URL(request.url).searchParams;
         const { total, items } = musePage({
           q: params.get('q') ?? '',

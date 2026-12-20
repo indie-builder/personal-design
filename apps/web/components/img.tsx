@@ -131,6 +131,7 @@ export function Img({
       sizes={sizes}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       decoding="async"
       style={
         fill ? { position: 'absolute', inset: 0, width: '100%', height: '100%', ...style } : style

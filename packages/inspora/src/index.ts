@@ -4,7 +4,7 @@
  * 大图与视频热链原站（media.inspora.design），本地文件存在时优先用本地副本。
  */
 import { Database } from 'bun:sqlite';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,24 +31,48 @@ const MEDIA_VERSION = import.meta.env.VITE_MEDIA_VERSION;
  */
 const TRUST_DEPLOYED_PUBLIC = process.env.VERCEL === '1';
 
+const INSPORA_LOCAL_DIRS = ['avatars', 'posters', 'thumbnails'] as const;
+let localFilesCache: Set<string> | undefined;
+function localFiles(): Set<string> {
+  if (localFilesCache) return localFilesCache;
+  const files = new Set<string>();
+  for (const subdir of INSPORA_LOCAL_DIRS) {
+    try {
+      for (const name of readdirSync(path.join(PUBLIC_DIR, 'inspora', subdir))) {
+        files.add(`/inspora/${subdir}/${name}`);
+      }
+    } catch {
+      // Directory may be absent in minimal test or deployment layouts.
+    }
+  }
+  localFilesCache = files;
+  return files;
+}
+
 /**
  * 本地副本存在用本地（含外置 base），否则回退热链原站。
  * localPath 是 public 下的站内路径；绝对 URL 是热链（bestx/collectui 头像），
  * 不能加 base 前缀，否则拼出 `https://media.example.comhttps://cdn...`。
  */
 function mediaUrl(localPath: string | null, upstream: string | null): string | null {
-  if (
-    localPath?.startsWith('/') &&
-    (TRUST_DEPLOYED_PUBLIC || existsSync(path.join(PUBLIC_DIR, localPath)))
-  ) {
-    return `${MEDIA_BASE}${localPath}${MEDIA_VERSION ? `?v=${MEDIA_VERSION}` : ''}`;
+  if (localPath?.startsWith('/')) {
+    if (TRUST_DEPLOYED_PUBLIC || localFiles().has(localPath)) {
+      return `${MEDIA_BASE}${localPath}${MEDIA_VERSION ? `?v=${MEDIA_VERSION}` : ''}`;
+    }
+    const isIndexedDir = INSPORA_LOCAL_DIRS.some((dir) => localPath.startsWith(`/inspora/${dir}/`));
+    if (!isIndexedDir && existsSync(path.join(PUBLIC_DIR, localPath))) {
+      return `${MEDIA_BASE}${localPath}${MEDIA_VERSION ? `?v=${MEDIA_VERSION}` : ''}`;
+    }
   }
   return upstream;
 }
 
 let db: Database | undefined;
 function conn(): Database {
-  db ??= new Database(DB_PATH, { readonly: true });
+  if (!db) {
+    db = new Database(DB_PATH, { readonly: true });
+    db.exec('PRAGMA cache_size = -16000; PRAGMA temp_store = MEMORY;');
+  }
   return db;
 }
 
@@ -175,8 +199,13 @@ const POST_COLUMNS = `id, slug, title, creator_name, creator_url, creator_avatar
   description, category, industries, colors, styles, source_url, created_at,
   published_at, is_featured, source, tweet_id`;
 
+const MEDIA_COLUMNS = `media.id, media.post_id, media.position, media.type, media.url,
+  media.poster_url, media.width, media.height, media.size_bytes, media.alt,
+  media.local_path, media.local_poster_path, media.local_thumb_path,
+  CASE WHEN media.type = 'video' THEN media.raw_json ELSE NULL END AS raw_json`;
+
 function parseJsonArray(value: string | null): string[] {
-  if (!value) return [];
+  if (!value || value === '[]') return [];
   try {
     const parsed: unknown = JSON.parse(value);
     return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
@@ -291,7 +320,7 @@ export function listPostPreviews(limit = 3): InsporaPostPreview[] {
   if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('Invalid preview limit');
   // 与 listPosts 的帖子及媒体排序相同；只读首媒体，不加载整帖或后续媒体。
   // iterate 在够用时停止，文件存在性与空字符串回退仍由原媒体解析决定。
-  const query = `SELECT posts.title, media.* FROM posts
+  const query = `SELECT posts.title, ${MEDIA_COLUMNS} FROM posts
     JOIN media ON media.rowid = (
       SELECT rowid FROM media WHERE post_id = posts.id ORDER BY position LIMIT 1
     )
@@ -384,7 +413,7 @@ export function listPostCards(): InsporaPostCard[] {
       []
     >(
       `SELECT posts.slug, posts.title, posts.creator_name, posts.category,
-        posts.industries, posts.styles, posts.created_at, media.*,
+        posts.industries, posts.styles, posts.created_at, ${MEDIA_COLUMNS},
         (SELECT COUNT(*) FROM media WHERE post_id = posts.id) AS media_count
       FROM posts LEFT JOIN media ON media.rowid = (
         SELECT rowid FROM media WHERE post_id = posts.id ORDER BY position LIMIT 1

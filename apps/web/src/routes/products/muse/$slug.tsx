@@ -1,7 +1,6 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { ArrowUpRight } from 'lucide-react';
-import { z } from 'zod';
 import type { listPostRefs } from '@personal-design/inspora';
 import { BrowseNavigation } from '@/components/browse-navigation';
 import { MuseMediaCarousel } from '@/components/inspora-media-carousel';
@@ -20,7 +19,17 @@ let postRefsCache: ReturnType<typeof listPostRefs> | undefined;
 
 // getPostBySlug/listPostRefs 读 inspora.db（bun:sqlite），只能在服务端执行
 const getMuseDetail = createServerFn({ method: 'GET' })
-  .validator(z.object({ slug: z.string(), query: z.string() }))
+  .validator((input: { slug: string; query: string }) => {
+    if (
+      !input ||
+      typeof input !== 'object' ||
+      typeof input.slug !== 'string' ||
+      typeof input.query !== 'string'
+    ) {
+      throw new Error('Invalid muse detail parameters');
+    }
+    return { slug: input.slug, query: input.query };
+  })
   .handler(async ({ data }) => {
     const { getPostBySlug, listPostRefs } = await import('@personal-design/inspora');
     const post = getPostBySlug(data.slug);

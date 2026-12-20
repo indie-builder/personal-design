@@ -1,6 +1,5 @@
 import { products } from '@/lib/products';
 import { categoryLabel } from '@/lib/category-label';
-import { matchesSearch } from '@/lib/browse-context';
 import { museMediaOf, museThumbnailOf } from '@/lib/muse-detail';
 import {
   catalog,
@@ -14,6 +13,17 @@ import {
 import { getPostBySlug } from '@personal-design/inspora';
 import { toolCategories } from '@personal-design/design-engineer-tools';
 import { promoUrl, promoPosterUrl, websiteUrl } from '@personal-design/personal-sites';
+
+const layoutHaystackCache = new WeakMap<readonly (typeof catalog)[number][], string[]>();
+function getLayoutHaystacks(items: typeof catalog): string[] {
+  const cached = layoutHaystackCache.get(items);
+  if (cached) return cached;
+  const haystacks = items.map((item) =>
+    [item.name, item.category, item.subcategory].filter(Boolean).join(' ').toLocaleLowerCase(),
+  );
+  layoutHaystackCache.set(items, haystacks);
+  return haystacks;
+}
 
 /**
  * /api/portfolio 的读取投影，自 Next catch-all route 原样搬移。
@@ -94,11 +104,13 @@ export async function portfolioResponse(request: Request, path: string[]): Promi
         return item ? ok({ item: layout(item) }) : missing();
       }
       if (path.length !== 1) return missing();
+      const needle = q.toLocaleLowerCase();
+      const haystacks = needle ? getLayoutHaystacks(catalog) : null;
       const filtered = catalog.filter(
-        (item) =>
+        (item, index) =>
           (!cat || item.category_slug === cat) &&
           (!theme || item.subcategory_slug === theme) &&
-          matchesSearch(q, [item.name, item.category, item.subcategory]),
+          (!needle || (haystacks?.[index] ?? '').includes(needle)),
       );
       const paged = page(filtered);
       return ok({
