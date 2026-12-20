@@ -1,6 +1,6 @@
 {
   "sourceUrl": "https://designengineer.tools/",
-  "syncedAt": "2026-10-23T13:56:11.123Z",
+  "syncedAt": "2026-12-20T06:55:44.021Z",
   "categories": [
     {
       "id": "Inspiration",
@@ -139,6 +139,11 @@
           "name": "Cursor",
           "url": "https://www.cursor.com/",
           "icon": "/design-engineer-tools/icons/abf0e5309a4f0e36.png"
+        },
+        {
+          "name": "Google Antigravity",
+          "url": "https://antigravity.google/",
+          "icon": "/design-engineer-tools/icons/c34584c32a12aace.png"
         },
         {
           "name": "OpenAI Codex",
@@ -443,7 +448,7 @@
         {
           "name": "Free Faces",
           "url": "https://www.freefaces.gallery/",
-          "icon": null
+          "icon": "/design-engineer-tools/icons/f8c62618c414010e.png"
         },
         {
           "name": "UNCUT",
@@ -530,6 +535,11 @@
     {
       "id": "Motion",
       "tools": [
+        {
+          "name": "Anime.js Editor",
+          "url": "https://animejs.com/editor",
+          "icon": "/design-engineer-tools/icons/f703cd043240dbab.png"
+        },
         {
           "name": "Cavalry",
           "url": "https://cavalry.scenegroup.co/",
