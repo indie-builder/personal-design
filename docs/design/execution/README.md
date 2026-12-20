@@ -74,7 +74,7 @@ if (!result.passed) throw new Error(JSON.stringify(result.issues));
 | 路由成对过渡 | [route-motion.browser.mjs](../../../scripts/design-checks/route-motion.browser.mjs)：`verifyRouteMotion(tab, cdp, viewport)` | 网格→详情／相邻导航／返回的退场先于提交、方向关键帧、深滚动恢复、原生后退、修饰键放行、限速追加落定、键盘与减少动态即时 |
 | 灯箱 FLIP 与滑动 | [lightbox-motion.browser.mjs](../../../scripts/design-checks/lightbox-motion.browser.mjs)：`verifyLightboxMotion(tab, cdp, viewport)` | 打开／关闭 FLIP 关键帧、翻页后失效路径、触摸跟手与回弹、鼠标拖拽排除、减少动态即时 |
 | 开册序列性能 | [book-opening-performance.mjs](../../../scripts/design-checks/book-opening-performance.mjs)：`verifyBookOpeningPerformance(tab, cdp, viewport)` | 抽书＋对齐＋翻开序列帧采样（长帧阈值）、键盘／减少动态即时路径 |
-| 循环预览 | [preview-loops.browser.mjs](../../../scripts/design-checks/preview-loops.browser.mjs)：`verifyPreviewLoops(tab, cdp, viewport)` | 书籍队列／小票／AI 问答预览的可视推进、离屏冻结续播、键盘与减少动态静态、封面拦截不挂周期 |
+| 循环预览 | [preview-loops.browser.mjs](../../../scripts/design-checks/preview-loops.browser.mjs)：`verifyPreviewLoops(tab, cdp, viewport)` | 书籍队列／小票／AI 问答／工程护照预览的可视推进、离屏冻结续播、键盘与减少动态静态、封面拦截不挂周期 |
 | 时间轴漫步者 | [timeline-motion.browser.mjs](../../../scripts/design-checks/timeline-motion.browser.mjs)：`verifyTimelineMotion(tab, cdp, viewport)` | 单一时钟契约、步态与 date-bump、离屏暂停恢复、快进完成态、即时策略静止 |
 | 头像彩蛋 | [taichi-motion.browser.mjs](../../../scripts/design-checks/taichi-motion.browser.mjs)：`verifyTaichiMotion(tab, cdp, viewport)` | 9.2s 共享时钟、不捕获输入、Esc 即时收起、策略切换收割、减少动态静态姿态 |
 | 聊天生命周期 | [chat-lifecycle.browser.mjs](../../../scripts/design-checks/chat-lifecycle.browser.mjs)：`verifyChatLifecycle(tab, cdp)` | 假模型隔离 origin；错误后继续、停止、离页中止、摘要、存储版本与图表主题 |

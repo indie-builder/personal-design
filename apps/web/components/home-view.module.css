@@ -18,7 +18,6 @@
 .preview { position:relative; height:196px; border-radius:8px; background:var(--color-plate); overflow:hidden; isolation:isolate; }
 .imageFrame { position:relative; height:100%; width:100%; background:var(--color-plate); }
 .image { object-fit:contain; }
-.imageCover { object-fit:cover; }
 .frames .imageFrame { position:absolute; inset:0; transition:opacity 160ms ease,transform 200ms var(--ease-out); }
 .frames .imageFrame:not(:first-child) { opacity:0; }
 .frames .imageFrame:nth-child(2) { transform:scale(1.035); }
