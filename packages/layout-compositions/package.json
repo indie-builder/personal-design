@@ -11,11 +11,11 @@
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
-    "sharp": "^0.35.5"
+    "@types/node": "24.19.5",
+    "sharp": "^0.35.6"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.1",
-    "effect": "4.2.1"
+    "@effect/platform-node": "4.2.2",
+    "effect": "4.2.2"
   }
 }
