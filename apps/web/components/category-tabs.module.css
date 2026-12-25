@@ -10,4 +10,4 @@
 @media(hover:hover) and (pointer:fine) { .tab:hover { color:var(--color-ink); border-bottom-color:var(--color-border-hover); } }
 .tab[aria-pressed=true] { color:var(--color-ink); border-bottom-color:var(--color-ink); font-weight:500; }
 .tab:focus-visible { outline:2px solid var(--color-ink); outline-offset:4px; }
-@media(prefers-reduced-motion:reduce) { .tab,.tabs[data-motion-ready] .tab { transition:none; } .tab:active { transform:none; } }
+@media(prefers-reduced-motion:reduce) { .indicator,.tab,.tabs[data-motion-ready] .tab { transition:none; } .tab:active { transform:none; } }
